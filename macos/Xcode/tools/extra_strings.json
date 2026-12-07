@@ -7,6 +7,9 @@
     "pt-PT": "Permitir acesso…", "pl": "Zezwól na dostęp…", "nl": "Toegang verlenen…", "ru": "Разрешить доступ…",
     "cs": "Povolit přístup…", "tr": "Erişime izin ver…"
   },
+  "set.follow_display": {
+    "en": "Open on the display you're using"
+  },
   "set.dock": {
     "en": "Show icon in the Dock", "hu": "Ikon a Dockban", "de": "Symbol im Dock anzeigen", "fr": "Icône dans le Dock",
     "es-ES": "Icono en el Dock", "es-419": "Ícono en el Dock", "it": "Icona nel Dock", "pt-BR": "Ícone no Dock",

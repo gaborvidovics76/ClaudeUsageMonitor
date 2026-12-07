@@ -129,6 +129,7 @@ private struct AppearanceTab: View {
                 SliderRow(label: tr("set.size"), value: $s.scale, range: 0.7...2.0, suffix: "\u{d7}")
                 SliderRow(label: tr("set.opacity"), value: $s.opacity, range: 0.25...1.0, suffix: "")
                 Check(label: tr("set.visible"), on: $s.visible)
+                Check(label: tr("set.follow_display"), on: $s.followDisplay)
                 Check(label: tr("set.always_top"), on: $s.alwaysOnTop)
                 Check(label: tr("set.lock"), on: $s.locked)
                 Check(label: tr("set.snap"), on: $s.snapEdges)
