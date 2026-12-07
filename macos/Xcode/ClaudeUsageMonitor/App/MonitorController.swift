@@ -510,6 +510,23 @@ final class MonitorController {
         settings.visible.toggle()
     }
 
+    private let launchedAt = Date()
+
+    /// claudeusagemonitor://toggle | show | hide (the host or the first path part names the action).
+    /// A toggle that starts the app shows the panel: the user asked to see it, even if it was hidden at last quit.
+    func handle(url: URL) {
+        guard url.scheme?.lowercased() == "claudeusagemonitor" else { return }
+        let action = (url.host ?? url.pathComponents.first { $0 != "/" } ?? "").lowercased()
+        Log.startup("url: \(action)")
+        switch action {
+        case "show": settings.visible = true
+        case "hide": settings.visible = false
+        case "toggle":
+            if Date().timeIntervalSince(launchedAt) < 3 { settings.visible = true } else { togglePanel() }
+        default: break
+        }
+    }
+
     /// The app was opened again (Launchpad, Dock, Finder) while it is running: bring the panel back - and when
     /// the panel ignores the mouse (click-through), open Settings, the way back to the menu.
     func reopened() {
