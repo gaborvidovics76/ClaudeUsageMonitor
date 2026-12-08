@@ -37404,6 +37404,17 @@
         }
       }
     },
+    "set.follow_display": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open on the display you're using"
+          }
+        }
+      }
+    },
     "set.gauge_order": {
       "extractionState": "manual",
       "localizations": {

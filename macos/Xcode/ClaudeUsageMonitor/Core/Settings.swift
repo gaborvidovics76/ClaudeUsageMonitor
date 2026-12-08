@@ -109,6 +109,7 @@ final class Settings: ObservableObject {
 
     // --- appearance
     @Stored("visible", true) var visible: Bool
+    @Stored("follow_display", false) var followDisplay: Bool    // show the panel on the display in use
     @Stored("layout", "postit") var layout: String
     @Stored("theme", "midnight") var theme: String
     @Stored("accent", "") var accent: String

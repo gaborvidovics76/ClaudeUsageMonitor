@@ -63,7 +63,10 @@ final class MonitorController {
         panelView.onMoved = { [weak self] in self?.panel.savePosition() }
         panelView.onScaleChanged = { [weak self] in self?.panel.applySettings() }
 
-        statusBar.onToggle = { [weak self] in self?.togglePanel() }
+        statusBar.onToggle = { [weak self] in
+            self?.showFromClick = true
+            self?.togglePanel()
+        }
         statusBar.onDoubleClick = { [weak self] in self?.showHistory() }
         statusBar.onMenu = { [weak self] in self?.buildMenu() ?? NSMenu() }
 
@@ -123,7 +126,16 @@ final class MonitorController {
         }
         NSApp.setActivationPolicy(s.showInDock ? .regular : .accessory)
         panel.applySettings()
-        if s.visible { panel.orderFrontRegardless() } else { panel.orderOut(nil) }
+        if s.visible {
+            // "Open on the display you're using": move the panel there each time it is shown
+            if !panel.isVisible && s.followDisplay, let target = PanelWindow.activeScreen(useMouse: showFromClick) {
+                panel.move(to: target)
+            }
+            panel.orderFrontRegardless()
+        } else {
+            panel.orderOut(nil)
+        }
+        showFromClick = false
         let interval = (usingAPI || reader === demo) ? 10 : max(2, s.refreshSeconds)
         timer?.invalidate()
         timer = Timer.scheduledTimer(withTimeInterval: TimeInterval(interval), repeats: true) { [weak self] _ in self?.refresh() }
@@ -509,6 +521,8 @@ final class MonitorController {
     func togglePanel() {
         settings.visible.toggle()
     }
+
+    private var showFromClick = false   // the menu bar icon was clicked: the display under the pointer is the one in use
 
     /// The app was opened again (Launchpad, Dock, Finder) while it is running: bring the panel back - and when
     /// the panel ignores the mouse (click-through), open Settings, the way back to the menu.
