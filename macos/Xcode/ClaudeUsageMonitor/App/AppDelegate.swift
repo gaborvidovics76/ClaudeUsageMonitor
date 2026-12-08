@@ -6,6 +6,7 @@ import AppKit
 @main
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private var controller: MonitorController?
+    private var pendingURLs: [URL] = []     // a URL that launches the app can arrive before the controller exists
 
     static func main() {
         let app = NSApplication.shared
@@ -43,12 +44,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         Log.startup("starting \(AppInfo.version) (\(AppInfo.build))")
         controller = MonitorController()
         Log.startup("started")
+        pendingURLs.forEach { controller?.handle(url: $0) }
+        pendingURLs = []
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
         // the app was opened again (Launchpad, Dock, Finder): the panel comes back; in click-through mode Settings opens
         controller?.reopened()
         return false
+    }
+
+    /// claudeusagemonitor://toggle, ://show, ://hide - lets launchers (Alfred, Raycast, Shortcuts) and scripts
+    /// show or hide the panel without clicking the menu bar icon. `open -g` keeps the current app in front.
+    func application(_ application: NSApplication, open urls: [URL]) {
+        guard let controller else { pendingURLs += urls; return }
+        urls.forEach { controller.handle(url: $0) }
     }
 
     func applicationWillTerminate(_ notification: Notification) {
