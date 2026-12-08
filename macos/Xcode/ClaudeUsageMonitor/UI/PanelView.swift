@@ -160,7 +160,7 @@ final class PanelView: NSView {
         guard settings.showLocalModels else { return [] }
         let rows = localModels.filter { !settings.isHidden("local:" + $0.name) && $0.share >= 0.5 }.map {
             PanelRow(id: "local:" + $0.name, label: $0.name, value: $0.share,
-                     right: "\(pct0($0.share))%  \u{b7}  \(PanelView.shortTokens($0.outputTokens))", resetMs: nil)
+                     right: "\(pct0($0.share))%  \u{b7}  in \(PanelView.shortTokens($0.inputTokens))  \u{b7}  out \(PanelView.shortTokens($0.outputTokens))", resetMs: nil)
         }
         if rows.isEmpty { return [] }
         return [PanelRow(id: "@header", label: tr("detail.local_header"), value: nil, right: "", resetMs: nil)] + rows

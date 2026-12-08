@@ -13,6 +13,7 @@ import Foundation
 struct ModelShare {
     var name: String            // "Opus 4.8"
     var share: Double           // percent of the weighted tokens in the window
+    var inputTokens: Int        // input + cache write + cache read
     var outputTokens: Int
     var totalTokens: Int
     var turns: Int
@@ -30,7 +31,7 @@ final class LocalModelUsage {
     static let maxEntries = 400_000
     static let wInput = 1.0, wOutput = 5.0, wCacheWrite = 1.25, wCacheRead = 0.1
 
-    typealias Entry = (ts: Double, model: String, weighted: Double, out: Int, total: Int, key: String)
+    typealias Entry = (ts: Double, model: String, weighted: Double, inp: Int, out: Int, total: Int, key: String)
 
     private let settings: Settings
     private let lock = NSLock()
@@ -216,7 +217,7 @@ final class LocalModelUsage {
         let cw = n("cache_creation_input_tokens"), cr = n("cache_read_input_tokens")
         let weighted = Double(i) * LocalModelUsage.wInput + Double(o) * LocalModelUsage.wOutput
             + Double(cw) * LocalModelUsage.wCacheWrite + Double(cr) * LocalModelUsage.wCacheRead
-        return (ts, model, weighted, o, i + o + cw + cr, key)
+        return (ts, model, weighted, i + cw + cr, o, i + o + cw + cr, key)
     }
 
     /// Split of the weighted tokens since `windowStart` (default: the last 7 days).
@@ -225,16 +226,16 @@ final class LocalModelUsage {
         var start = windowStart ?? (now - LocalModelUsage.weekS)
         start = min(max(start, now - LocalModelUsage.keepS), now)
         lock.lock(); let rows = entries; lock.unlock()
-        var agg: [String: (Double, Int, Int, Int)] = [:]
+        var agg: [String: (Double, Int, Int, Int, Int)] = [:]
         for e in rows where e.ts >= start {
             let name = LocalModelUsage.prettyModel(e.model)
-            var a = agg[name] ?? (0, 0, 0, 0)
-            a.0 += e.weighted; a.1 += e.out; a.2 += e.total; a.3 += 1
+            var a = agg[name] ?? (0, 0, 0, 0, 0)
+            a.0 += e.weighted; a.1 += e.out; a.2 += e.total; a.3 += 1; a.4 += e.inp
             agg[name] = a
         }
         let grand = agg.values.reduce(0) { $0 + $1.0 }
         if grand <= 0 { return [] }
-        return agg.map { ModelShare(name: $0.key, share: $0.value.0 / grand * 100, outputTokens: $0.value.1, totalTokens: $0.value.2, turns: $0.value.3) }
+        return agg.map { ModelShare(name: $0.key, share: $0.value.0 / grand * 100, inputTokens: $0.value.4, outputTokens: $0.value.1, totalTokens: $0.value.2, turns: $0.value.3) }
             .sorted { $0.share > $1.share }
     }
 }
