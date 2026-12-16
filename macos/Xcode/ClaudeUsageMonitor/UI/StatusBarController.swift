@@ -32,10 +32,19 @@ final class StatusBarController {
     }
 
     @objc private func clicked(_ sender: Any?) {
-        guard let event = NSApp.currentEvent else { return }
-        if event.type == .rightMouseUp || event.modifierFlags.contains(.control) {
+        // Since macOS 26 a status item click arrives as a scene action, so NSApp.currentEvent is not always
+        // the mouse event of this click. A missing or non-mouse event counts as a plain left click, and
+        // clickCount is only read from mouse events (it raises on any other event type).
+        let event = NSApp.currentEvent
+        let mouseTypes: [NSEvent.EventType] = [.leftMouseDown, .leftMouseUp, .rightMouseDown, .rightMouseUp]
+        let isMouse = event.map { mouseTypes.contains($0.type) } ?? false
+        let right = event?.type == .rightMouseUp || event?.type == .rightMouseDown
+            || (isMouse && event?.modifierFlags.contains(.control) == true)
+        let count = isMouse ? (event?.clickCount ?? 1) : 1
+        Log.startup("status click: event=\(event.map { String($0.type.rawValue) } ?? "nil") count=\(count) right=\(right)")
+        if right {
             showMenu()
-        } else if event.clickCount >= 2 {
+        } else if count >= 2 {
             onDoubleClick?()
         } else {
             onToggle?()

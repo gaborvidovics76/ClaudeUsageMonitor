@@ -123,7 +123,15 @@ final class MonitorController {
         }
         NSApp.setActivationPolicy(s.showInDock ? .regular : .accessory)
         panel.applySettings()
-        if s.visible { panel.orderFrontRegardless() } else { panel.orderOut(nil) }
+        if s.visible {
+            let wasVisible = panel.isVisible
+            panel.orderFrontRegardless()
+            if !wasVisible {
+                Log.startup("panel shown: frame=\(panel.frame) onScreen=\(panel.isOnActiveSpace) alpha=\(panel.alphaValue)")
+            }
+        } else {
+            panel.orderOut(nil)
+        }
         let interval = (usingAPI || reader === demo) ? 10 : max(2, s.refreshSeconds)
         timer?.invalidate()
         timer = Timer.scheduledTimer(withTimeInterval: TimeInterval(interval), repeats: true) { [weak self] _ in self?.refresh() }
@@ -508,6 +516,7 @@ final class MonitorController {
 
     func togglePanel() {
         settings.visible.toggle()
+        Log.startup("toggle -> visible=\(settings.visible)")
     }
 
     /// The app was opened again (Launchpad, Dock, Finder) while it is running: bring the panel back - and when
