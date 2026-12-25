@@ -33,7 +33,7 @@
 	<key>LSUIElement</key>
 	<true/>
 	<key>NSHumanReadableCopyright</key>
-	<string>© 2026 Vidovics Gábor. MIT licence. Independent tool, not affiliated with Anthropic; “Claude” is a trademark of Anthropic PBC.</string>
+	<string>© 2026 Vidovics Gábor. MIT licence.</string>
 	<key>NSPrincipalClass</key>
 	<string>NSApplication</string>
 	<key>NSSupportsAutomaticTermination</key>

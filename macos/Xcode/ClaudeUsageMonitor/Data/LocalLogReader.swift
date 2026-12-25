@@ -1,11 +1,10 @@
-// Reading and evaluating the plan-usage-history.json written by Claude Desktop
-// (port of claude_usage/datasource.py).
+// Reading and evaluating the usage log (plan-usage-history.json) the user has chosen.
 //
 // File format (v2):
 //     {"version":2,"samples":[{"t":<epoch ms>,"org":"<uuid>","u":{"fh":<0-100>,"sd":<0-100>}}, ...]}
 //
-// The file lives in ~/Library/Application Support/Claude/ - outside this app's sandbox, so it can
-// only be read after the user has chosen it once in the Open panel (Settings -> Data source).
+// The file lives outside this app's sandbox, so it can only be read after the user has chosen it
+// once in the Open panel (Settings -> Data source).
 
 import Foundation
 
@@ -137,24 +136,5 @@ final class LocalLogReader: UsageSource {
         w.spark = Analysis.spark(sdRows, nowMs: now, spanMs: weekMs, points: 64)
         m.weekly = w
         return m
-    }
-
-    /// Samples of the last week from the log, only when it holds a single account (used by the
-    /// claude.ai source to backfill its own history after a restart).
-    func backfillSamples() -> [Sample] {
-        let rows: [Sample]? = Bookmarks.withAccess(settings.desktopLogBookmark) { url in
-            guard let data = try? Data(contentsOf: url),
-                  let raw = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
-                  let items = raw["samples"] as? [[String: Any]] else { return [] }
-            let orgs = Set(items.map { ($0["org"] as? String) ?? "" })
-            if orgs.count != 1 { return [] }
-            let cutoff = nowMs() - weekMs
-            return items.compactMap { item -> Sample? in
-                guard let t = item["t"] as? Double, Int64(t) >= cutoff else { return nil }
-                let u = item["u"] as? [String: Any] ?? [:]
-                return Sample(t: Int64(t), org: "", fh: (u["fh"] as? Double) ?? 0, sd: (u["sd"] as? Double) ?? 0)
-            }
-        }
-        return rows ?? []
     }
 }

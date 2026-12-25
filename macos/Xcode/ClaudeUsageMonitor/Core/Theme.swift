@@ -1,4 +1,4 @@
-// Colour themes (port of claude_usage/theme.py). Every colour is an RGBA with 0-255 components.
+// Colour themes. Every colour is an RGBA with 0-255 components.
 
 import AppKit
 
@@ -49,10 +49,10 @@ enum Themes {
               text: RGBA(238, 242, 252), dim: RGBA(150, 160, 186), track: RGBA(255, 255, 255, 26),
               accent: RGBA(120, 162, 255), ok: RGBA(74, 214, 160), warn: RGBA(255, 190, 92),
               danger: RGBA(255, 106, 106), shadow: RGBA(0, 0, 0, 150)),
-        Theme(key: "claude", dark: true,
+        Theme(key: "ember", dark: true,
               bg: RGBA(28, 24, 22, 248), bg2: RGBA(45, 38, 34, 248), border: RGBA(255, 226, 210, 34),
               text: RGBA(245, 238, 232), dim: RGBA(176, 160, 148), track: RGBA(255, 255, 255, 26),
-              accent: RGBA(217, 119, 87), ok: RGBA(122, 190, 140), warn: RGBA(233, 178, 88),
+              accent: RGBA(226, 138, 70), ok: RGBA(122, 190, 140), warn: RGBA(233, 178, 88),
               danger: RGBA(226, 92, 76), shadow: RGBA(0, 0, 0, 150)),
         Theme(key: "graphite", dark: true,
               bg: RGBA(24, 25, 27, 248), bg2: RGBA(38, 40, 43, 248), border: RGBA(255, 255, 255, 30),

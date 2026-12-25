@@ -17,7 +17,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     /// The menu bar stays hidden for an agent, but its key equivalents still work: without an Edit
-    /// menu, Cmd+V / Cmd+C / Cmd+A do nothing in text fields (sign-in code, message form).
+    /// menu, Cmd+V / Cmd+C / Cmd+A do nothing in text fields (the message form).
     private static func makeMainMenu() -> NSMenu {
         let main = NSMenu()
         let appItem = NSMenuItem()
@@ -41,6 +41,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         Log.startup("starting \(AppInfo.version) (\(AppInfo.build))")
+        Upgrade.removeLegacySignIn()
         controller = MonitorController()
         Log.startup("started")
     }

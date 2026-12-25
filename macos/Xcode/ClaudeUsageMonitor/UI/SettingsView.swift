@@ -1,4 +1,4 @@
-// Settings window (port of claude_usage/settings_dialog.py), as a SwiftUI form in tabs.
+// Settings window, as a SwiftUI form in tabs.
 // The tabs are a segmented control above the page, not a TabView: on macOS 26 the TabView moved
 // its six tabs into the window's toolbar behind a ">>" overflow button and hid the window title.
 
@@ -7,12 +7,8 @@ import SwiftUI
 
 /// What the controller offers the settings window.
 struct SettingsActions {
-    var login: () -> Void
-    var logout: () -> Void
-    var isSignedIn: () -> Bool
-    var signInAvailable: Bool
     var grantDesktopLog: () -> Void
-    var grantClaudeCode: () -> Void
+    var grantLocalLogs: () -> Void
     var reset: () -> Void
     var openConfigFolder: () -> Void
     var detailRows: () -> [(String, String)]
@@ -160,9 +156,6 @@ private struct ContentTab: View {
             VStack(alignment: .leading, spacing: 9) {
                 Check(label: tr("set.show_five_hour"), on: $s.showFiveHour)
                 Check(label: tr("set.show_model"), on: $s.showModel)
-                Row(tr("set.model_filter")) {
-                    TextField("Fable", text: $s.modelFilter).frame(width: 220)
-                }
                 SliderRow(label: tr("set.model_scale"), value: $s.modelScale, range: 0.5...2.0, suffix: "\u{d7}")
                 Row(tr("set.gauge_order")) {
                     Picker("", selection: $s.gaugeOrder) {
@@ -187,8 +180,7 @@ private struct ContentTab: View {
     }
 
     private func orderLabel(_ perm: String) -> String {
-        let mname = (s.modelFilter.isEmpty ? "Fable" : s.modelFilter).uppercased()
-        let names = ["fh": tr("panel.five_hour_short"), "mo": mname, "sd": tr("panel.week_short")]
+        let names = ["fh": tr("panel.five_hour_short"), "mo": tr("set.order_model"), "sd": tr("panel.week_short")]
         return perm.split(separator: ",").map { names[String($0)] ?? String($0) }.joined(separator: " \u{b7} ")
     }
 }
@@ -207,16 +199,14 @@ private struct DetailsTab: View {
                 Check(label: tr("set.show_model_list"), on: $s.showModelList)
                 Check(label: tr("set.show_surfaces"), on: $s.showSurfaces)
                 Check(label: tr("set.show_extra_usage"), on: $s.showExtraUsage)
-                Check(label: tr("set.show_resets"), on: $s.showResets)
-                Check(label: tr("set.show_products"), on: $s.showProducts)
                 Check(label: tr("set.show_local_models"), on: $s.showLocalModels)
                 HStack { Spacer().frame(width: 150); HintText(tr("set.local_models_hint")) }
                 Row(tr("set.local_models_path")) {
-                    Text(Bookmarks.display(s.claudeCodeBookmark).isEmpty ? tr("set.not_set") : Bookmarks.display(s.claudeCodeBookmark))
+                    Text(Bookmarks.display(s.localLogsBookmark).isEmpty ? tr("set.not_set") : Bookmarks.display(s.localLogsBookmark))
                         .foregroundColor(UI.hint).lineLimit(1).truncationMode(.middle)
-                    Button(tr("set.grant_access_btn")) { actions.grantClaudeCode() }
+                    Button(tr("set.grant_access_btn")) { actions.grantLocalLogs() }
                 }
-                HStack { Spacer().frame(width: 150); HintText(tr("set.claude_code_hint_mac")) }
+                HStack { Spacer().frame(width: 150); HintText(tr("set.local_logs_hint_mac")) }
 
                 SectionLabel(rows.isEmpty ? tr("set.rows_none") : tr("set.rows_available"))
                 ForEach(rows, id: \.0) { pair in
@@ -247,7 +237,6 @@ private struct AlertsTab: View {
             Check(label: tr("set.notify_enabled"), on: $s.notifyEnabled)
             Check(label: tr("set.notify_reset"), on: $s.notifyOnReset)
             Check(label: tr("set.notify_stale"), on: $s.notifyStale)
-            Check(label: tr("set.notify_resets"), on: $s.notifyResets)
             HStack { Spacer().frame(width: 150); HintText(tr("set.color_hint")) }
             Spacer()
         }.padding(14)
@@ -257,25 +246,15 @@ private struct AlertsTab: View {
 private struct DataTab: View {
     @ObservedObject var s: Settings
     let actions: SettingsActions
-    @State private var signedIn = false
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 9) {
                 Row(tr("set.source_label")) {
-                    Picker("", selection: sourceBinding) {
+                    Picker("", selection: $s.source) {
                         Text(tr("set.source_local")).tag("local")
-                        if actions.signInAvailable { Text(tr("set.source_api")).tag("api") }
                         Text(tr("set.source_demo")).tag("demo")
                     }.labelsHidden().frame(width: 300)
-                }
-                if actions.signInAvailable {
-                    Row("claude.ai") {
-                        Button(signedIn ? tr("set.login_btn_in") : tr("set.login_btn_out")) {
-                            if signedIn { actions.logout() } else { actions.login() }
-                            signedIn = actions.isSignedIn()
-                        }
-                    }
                 }
                 Row(tr("set.profile")) {
                     Picker("", selection: $s.org) {
@@ -298,18 +277,6 @@ private struct DataTab: View {
                 HStack { Spacer().frame(width: 150); HintText(tr("set.demo_hint")) }
             }.padding(14)
         }
-        .onAppear { signedIn = actions.isSignedIn() }
-    }
-
-    private var sourceBinding: Binding<String> {
-        Binding(get: { s.source }, set: { newValue in
-            if newValue == "api" && !actions.isSignedIn() {
-                actions.login()
-                signedIn = actions.isSignedIn()
-                if !signedIn { return }
-            }
-            s.source = newValue
-        })
     }
 }
 

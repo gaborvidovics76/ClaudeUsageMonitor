@@ -1,4 +1,4 @@
-// Localization: the same keys and texts as the Windows app (claude_usage/i18n.py), compiled into
+// Localization: the keys and texts shared with the Windows app plus the Mac's own ones, compiled into
 // Resources/Localizable.xcstrings by tools/gen_xcstrings.py. The language can be changed at run
 // time from the menu, so the strings are read from the chosen .lproj bundle by hand instead of
 // through NSLocalizedString (which is fixed to the system language for the whole process).
@@ -30,10 +30,6 @@ enum L10n {
 
     /// App language code -> the .lproj folder name Apple uses.
     static let appleLocale: [String: String] = ["es-ES": "es", "zh-CN": "zh-Hans", "zh-TW": "zh-Hant"]
-
-    /// Website folder of each language (the site has one page per app language).
-    static let siteFolder: [String: String] = ["es-ES": "es", "pt-BR": "pt", "pt-PT": "pt-pt", "es-419": "es-419",
-                                                "zh-CN": "zh-cn", "zh-TW": "zh-tw"]
 
     private(set) static var current = defaultLanguage
     private static var bundleCache: [String: Bundle?] = [:]

@@ -1,6 +1,6 @@
 // Built-in demo data (App Store Review Guideline 2.1(a): a demo mode in lieu of a demo account).
-// It lets anyone - including App Review - see every part of the panel without a Claude account
-// or the Claude desktop app. The figures are generated locally; nothing is fetched or sent.
+// It lets anyone - including App Review - see every part of the panel without any account or any
+// log file. The figures and the names are generated locally; nothing is fetched or sent.
 
 import Foundation
 
@@ -83,7 +83,7 @@ final class DemoSource: UsageSource {
         m.weekly = w
 
         var mg = Gauge()
-        m.modelName = "Fable"
+        m.modelName = "Model A"
         mg.value = last.mo
         mg.resetAt = w.resetAt
         mg.resetCertain = true
@@ -93,13 +93,13 @@ final class DemoSource: UsageSource {
         m.model = mg
 
         m.rows = [
-            DetailRow(id: "model:Opus", category: "model", label: "Opus", value: min(100, last.mo * 0.55), resetAt: w.resetAt),
-            DetailRow(id: "model:Sonnet", category: "model", label: "Sonnet", value: min(100, last.mo * 0.3), resetAt: w.resetAt),
+            DetailRow(id: "model:Model B", category: "model", label: "Model B", value: min(100, last.mo * 0.55), resetAt: w.resetAt),
+            DetailRow(id: "model:Model C", category: "model", label: "Model C", value: min(100, last.mo * 0.3), resetAt: w.resetAt),
             DetailRow(id: "surface:oauth_apps", category: "surface", label: "@oauth_apps", value: 12, resetAt: w.resetAt),
         ]
         m.extra = ExtraUsage(enabled: true, monthlyLimit: 50, used: 7.5, utilization: 15, currency: "USD")
         var p = ProfileInfo()
-        p.plan = "max"; p.tier = "default_claude_max_5x"; p.name = "Demo User"; p.orgType = "claude_max"
+        p.plan = "demo"; p.name = "Demo User"
         p.hasExtraUsage = true; p.createdAt = "2025-03-01T00:00:00Z"
         m.profile = p
         return m

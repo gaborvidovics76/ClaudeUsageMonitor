@@ -48,8 +48,12 @@ builds and publishes the **macOS** version from the same source. That is the onl
 
 The Xcode app shares the translations (`tools/gen_xcstrings.py` builds `Localizable.xcstrings`
 from `claude_usage/i18n*.py` + `langs/`) and the version number (`MARKETING_VERSION` =
-`claude_usage/__init__.py`). The claude.ai sign-in is behind the `CLAUDE_SIGN_IN` compilation
-condition because of Anthropic's third-party terms - see `macos/Xcode/docs/MEGFELELES.md`.
+`claude_usage/__init__.py`). **The Mac App Store app is called Usage Limit Monitor and carries no
+third-party name, branding or sign-in** (App Review notice, December 2026, Guidelines 4.1 and 5.6;
+the developer account is at stake if they return): no such name in any text, in any language; the
+sign-in code is deleted; its links go to `https://30km.hu/usage-limit-monitor/`. A shared text that
+names a third party gets its own Mac wording in `macos/Xcode/tools/extra_strings.json`, in all 34
+languages - `gen_xcstrings.py` stops otherwise. See `macos/Xcode/README.md` and `docs/MEGFELELES.md`.
 The GitHub Actions workflow `xcode-build.yml` compiles it on every push to `macos/Xcode/`.
 
 ## How a macOS release is published (PyInstaller build)

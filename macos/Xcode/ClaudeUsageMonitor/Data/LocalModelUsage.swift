@@ -1,17 +1,17 @@
-// Per-model usage from Claude Code's own local logs (port of claude_usage/localmodels.py).
+// Per-model usage from local session logs.
 //
-// Claude Code writes every assistant turn to <config>/projects/**/*.jsonl with the model id and
-// the token counts. From those files this works out how this week's work on THIS machine is
+// The logs are <folder>/projects/**/*.jsonl files: one line per assistant turn, with the model id
+// and the token counts. From those files this works out how this week's work on THIS machine is
 // split between the models. Only the timestamp, the model id and the token counts are read;
 // message contents are never kept, logged or sent anywhere.
 //
-// Sandbox: the folder (~/.claude by default) must be chosen once by the user in the Open panel
+// Sandbox: the folder must be chosen once by the user in the Open panel
 // (Settings -> Details). Without that grant the group simply stays hidden.
 
 import Foundation
 
 struct ModelShare {
-    var name: String            // "Opus 4.8"
+    var name: String            // as read from the logs, tidied up
     var share: Double           // percent of the weighted tokens in the window
     var outputTokens: Int
     var totalTokens: Int
@@ -49,7 +49,7 @@ final class LocalModelUsage {
 
     init(settings: Settings) { self.settings = settings }
 
-    var hasAccess: Bool { Bookmarks.resolve(settings.claudeCodeBookmark) != nil }
+    var hasAccess: Bool { Bookmarks.resolve(settings.localLogsBookmark) != nil }
 
     var busy: Bool {
         lock.lock(); defer { lock.unlock() }
@@ -65,18 +65,23 @@ final class LocalModelUsage {
         lock.unlock()
     }
 
-    /// claude-opus-4-8 -> Opus 4.8 · claude-3-5-sonnet-20241022 -> Sonnet 3.5
+    /// The vendor's own names are part of the model ids in the logs; they are never shown.
+    private static let vendorWords = ["claude", "anthropic"]
+
+    /// A readable name from a model id: "<vendor>-name-4-8-20260101" -> "Name 4.8". The vendor part
+    /// and a trailing date are dropped, the numbers are joined with dots.
     static func prettyModel(_ id: String) -> String {
         var mid = id.trimmingCharacters(in: .whitespaces).lowercased()
         if let r = mid.range(of: #"-\d{8}$"#, options: .regularExpression) { mid.removeSubrange(r) }
-        if mid.hasPrefix("claude-") { mid.removeFirst("claude-".count) }
         var words: [String] = [], nums: [String] = []
         for part in mid.split(separator: "-") {
             if part.allSatisfy({ $0.isNumber }) { nums.append(String(part)) }
+            else if vendorWords.contains(where: { part.contains($0) }) { continue }
             else if !part.isEmpty { words.append(part.prefix(1).uppercased() + part.dropFirst()) }
         }
-        let name = words.isEmpty ? id : words.joined(separator: " ")
-        return "\(name) \(nums.joined(separator: "."))".trimmingCharacters(in: .whitespaces)
+        let name = words.joined(separator: " ")
+        let pretty = "\(name) \(nums.joined(separator: "."))".trimmingCharacters(in: .whitespaces)
+        return pretty.isEmpty ? "?" : pretty
     }
 
     @discardableResult
@@ -104,7 +109,7 @@ final class LocalModelUsage {
         var budget = LocalModelUsage.passByteBudget
         var files = 0
 
-        let scanned: Bool? = Bookmarks.withAccess(settings.claudeCodeBookmark) { root in
+        let scanned: Bool? = Bookmarks.withAccess(settings.localLogsBookmark) { root in
             var roots: [URL] = []
             let fm = FileManager.default
             var isDir: ObjCBool = false

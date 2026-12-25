@@ -6,12 +6,13 @@ Nyisd meg a Terminált, lépj a projektmappába (`cd ClaudeUsageMonitor`), indí
 ---
 
 ```text
-Szia! Ebben a mappában a "Claude Usage Monitor" nyílt forrású program forrása van (MIT, GitHub:
-gaborvidovics76/ClaudeUsageMonitor). Én vagyok a macOS-oldal: Macem és Xcode-om van, az én Apple
+Szia! Ebben a mappában egy nyílt forrású program forrása van (MIT, GitHub:
+gaborvidovics76/ClaudeUsageMonitor). A Mac App Store-os változat neve "Usage Limit Monitor". Én vagyok a macOS-oldal: Macem és Xcode-om van, az én Apple
 Developer fiókomból megy a Mac App Store-ba. A projekt gazdája (Gábor) Windowson fejleszt, Mac nélkül.
 
 A natív macOS app Xcode-projektje a macos/Xcode/ mappában van. Mielőtt bármit csinálsz, olvasd el:
-  - macos/Xcode/README.md                 (mi hol van, szabályok, a CLAUDE_SIGN_IN kapcsoló)
+  - macos/Xcode/docs/APPLE-2026-12-ATNEVEZES.md (a 2.9.8 teendői: átnevezés az Apple felszólítására)
+  - macos/Xcode/README.md                 (mi hol van, szabályok, mi nem kerülhet az appba)
   - macos/Xcode/docs/APP-STORE-BEADAS.md  (a teljes beadási lépéssor)
   - macos/Xcode/docs/MEGFELELES.md        (Apple-követelmények, kockázatok)
   - CLAUDE.md                             (a projekt kontextusa)
@@ -35,7 +36,8 @@ Amit NE csinálj:
   csak feltöltés előtt növeld;
 - ne tolj a main ágra (javítás: macos/<téma> ág + Pull Request);
 - ne kapcsold ki a sandboxot, ne adj hozzá entitlementet, ne tegyél bele Sparkle-t vagy más frissítőt;
-- a CLAUDE_SIGN_IN kapcsolót csak akkor vedd ki, ha Gábor kéri (MEGFELELES.md 1. pont).
+- az appba, a szövegeibe és a bolti oldalra ne kerüljön más cég, termék vagy modell neve, és ne kerüljön
+  vissza a bejelentkezés (README: "Nincs benne más cég neve..."; az Apple a fiók megszüntetését helyezte kilátásba).
 
 Ha engedélyt kérsz valamihez, jóváhagyom. Kezdheted.
 ```
@@ -45,12 +47,14 @@ Ha engedélyt kérsz valamihez, jóváhagyom. Kezdheted.
 ## English
 
 ```text
-Hi! This folder holds the source of "Claude Usage Monitor" (MIT, GitHub: gaborvidovics76/ClaudeUsageMonitor).
+Hi! This folder holds the source of an open-source app (MIT, GitHub: gaborvidovics76/ClaudeUsageMonitor);
+its Mac App Store version is called "Usage Limit Monitor".
 I am the macOS side: I have the Mac, Xcode and the Apple Developer account for the Mac App Store. The
 project owner (Gábor) develops on Windows without a Mac.
 
 The native macOS app is the Xcode project in macos/Xcode/. Read first:
   - macos/Xcode/docs/START-HERE-XCODE.md
+  - macos/Xcode/docs/APPLE-2026-12-ATNEVEZES.md (Hungarian; what to do for 2.9.8, the rename App Review asked for)
   - macos/Xcode/docs/APP-STORE-BEADAS.md (Hungarian; the step-by-step submission guide)
   - macos/Xcode/docs/MEGFELELES.md       (Hungarian; compliance research, English sources)
   - CLAUDE.md
@@ -62,5 +66,6 @@ Then: 1) check xcodebuild -version (Xcode 26+); 2) build unsigned from the comma
 4) run it and walk me through the test list in APP-STORE-BEADAS.md §4; 5) guide me through the App
 Store Connect record, metadata, archive and upload (§5–8).
 Do not change MARKETING_VERSION, do not push to main, do not disable the sandbox or add entitlements,
-do not add any updater, and do not remove the CLAUDE_SIGN_IN condition unless Gábor asks.
+do not add any updater, and never put another company's, product's or model's name into the app, its
+texts or the listing, or bring the sign-in back (App Review warned the account can be terminated).
 ```

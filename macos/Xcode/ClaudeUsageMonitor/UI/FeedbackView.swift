@@ -1,4 +1,4 @@
-// "Message to the developer" window (port of claude_usage/feedback_dialog.py).
+// "Message to the developer" window.
 
 import SwiftUI
 
