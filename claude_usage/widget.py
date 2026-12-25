@@ -841,8 +841,17 @@ class UsageWidget(QWidget):
                        QFontMetrics(font).elidedText(first, Qt.TextElideMode.ElideRight,
                                                      int(max(0.0, r.width()))))
             return
-        p.setFont(_font(9.5 * self.k, QFont.Weight.DemiBold))
-        p.drawText(QRectF(r), Qt.AlignmentFlag.AlignCenter | Qt.TextFlag.TextWordWrap, text)
+        # the last line says how to get out (sign in / quit): shrink the text until all of it fits
+        flags = Qt.AlignmentFlag.AlignCenter | Qt.TextFlag.TextWordWrap
+        size = 9.5
+        while True:
+            font = _font(size * self.k, QFont.Weight.DemiBold)
+            need = QFontMetrics(font).boundingRect(QRectF(r).toRect(), int(flags), text)
+            if size <= 6.5 or (need.height() <= r.height() and need.width() <= r.width()):
+                break
+            size -= 0.5
+        p.setFont(font)
+        p.drawText(QRectF(r), flags, text)
 
     def _paint_header(self, p: QPainter, r: QRectF) -> float:
         k, pal, m = self.k, self.palette_, self.metrics

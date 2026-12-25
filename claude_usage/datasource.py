@@ -11,6 +11,8 @@ from __future__ import annotations
 
 import json
 import os
+import re
+import sys
 import time
 from dataclasses import dataclass, field
 from typing import Dict, List, Optional, Tuple
@@ -21,10 +23,54 @@ FIVE_HOURS_MS = 5 * 3600 * 1000
 WEEK_MS = 7 * 24 * 3600 * 1000
 
 
-def default_data_path() -> str:
+LOG_NAME = "plan-usage-history.json"
+# Claude Desktop as a Windows package (MSIX): the direct download, the Microsoft Store edition, the beta
+CLAUDE_PACKAGES = ("Claude_pzs8sxrjxfjjc", "AnthropicPBC.Claude_fnn82j28hfe8t", "ClaudeNestBeta_pzs8sxrjxfjjc")
+_candidates: Tuple[float, List[str]] = (0.0, [])
+
+
+def data_path_candidates() -> List[str]:
+    """Every place where Claude Desktop may keep its usage log, the classic one first.
+
+    The classic place is <user data>/Claude. On Windows a Claude Desktop that was installed fresh as a
+    package keeps its data in the package's private copy of that folder instead
+    (%LOCALAPPDATA%\\Packages\\<family>\\LocalCache\\Roaming\\Claude); only an install that was upgraded from
+    the old setup program goes on writing to %APPDATA%\\Claude. The list is cached for a minute."""
+    global _candidates
     from .settings import user_data_root
 
-    return os.path.join(user_data_root(), "Claude", "plan-usage-history.json")
+    stamp, paths = _candidates
+    classic = os.path.join(user_data_root(), "Claude", LOG_NAME)
+    if paths and paths[0] == classic and time.time() - stamp < 60:
+        return paths
+    paths = [classic]
+    if sys.platform.startswith("win"):
+        packages = os.path.join(os.environ.get("LOCALAPPDATA") or os.path.expanduser("~\\AppData\\Local"), "Packages")
+        families = list(CLAUDE_PACKAGES)
+        try:
+            # any other Claude package (a new edition): "Claude…_<id>" or "<publisher>.Claude…_<id>"
+            families += [n for n in os.listdir(packages)
+                         if n not in families and re.match(r"(?:.*\.)?claude[^_.]*_", n, re.I)]
+        except OSError:
+            pass
+        paths += [os.path.join(packages, fam, "LocalCache", "Roaming", "Claude", LOG_NAME) for fam in families]
+    _candidates = (time.time(), paths)
+    return paths
+
+
+def default_data_path() -> str:
+    """Claude Desktop's usage log: of the places it may be in, the one written last
+    (the classic place while there is no log anywhere)."""
+    paths = data_path_candidates()
+    best, best_mtime = paths[0], -1.0
+    for path in paths:
+        try:
+            mtime = os.stat(path).st_mtime
+        except OSError:
+            continue
+        if mtime > best_mtime:
+            best, best_mtime = path, mtime
+    return best
 
 
 @dataclass
@@ -233,8 +279,8 @@ class UsageReader:
     """File-based reader. Re-parses only when the file changed."""
 
     def __init__(self, path: Optional[str] = None):
-        self.path = path or default_data_path()
-        self._stamp: Optional[Tuple[float, int]] = None
+        self.path = path or ""          # "" = Claude Desktop's own log, wherever it is (default_data_path)
+        self._stamp: Optional[Tuple[str, float, int]] = None
         self._samples: List[Sample] = []
         self._orgs: List[str] = []
         self._error = ""
@@ -242,20 +288,22 @@ class UsageReader:
     # ------------------------------------------------------------------ io
 
     def _load(self) -> None:
+        # looked up on every read: the log may turn up, or move, while the program runs
+        path = self.path or default_data_path()
         try:
-            st = os.stat(self.path)
+            st = os.stat(path)
         except OSError:
             self._error = tr("err.file_not_found")
             self._samples = []
             self._stamp = None
             return
 
-        stamp = (st.st_mtime, st.st_size)
+        stamp = (path, st.st_mtime, st.st_size)
         if stamp == self._stamp and self._samples:
             return
 
         try:
-            with open(self.path, "r", encoding="utf-8") as fh:
+            with open(path, "r", encoding="utf-8") as fh:
                 raw = json.load(fh)
         except (OSError, ValueError):
             # The file may be mid-write - keep the previous good state.

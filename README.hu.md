@@ -19,8 +19,13 @@ A **Claude Desktop** saját használati naplójából olvas:
 ```
 
 - Nem kell bejelentkezni, jelszó vagy kulcs; semmit nem küld sehova.
-- **Csak ezt a gépet méri**, és csak amíg fut rajta a Claude Desktop.
-- Kb. 5 percenként frissül (ennyente ír a Desktop); a becsült reset-idők közelítők.
+- **Csak ezt a gépet méri.**
+- Csak olyan gyakran frissül, amilyen gyakran a Claude Desktop a naplót írja – ez ritka: induláskor,
+  és egy ideig azután, hogy megnyitottad a tálcamenüjét (jobb klikk a Claude ikonján). A becsült
+  reset-idők közelítők. Folyamatosan friss számokhoz a claude.ai forrást használd.
+- A Windows-csomagként telepített Claude Desktop a saját mappájában tartja a naplót
+  (`%LOCALAPPDATA%\Packages\Claude_…\LocalCache\Roaming\Claude\`); a program mindkét helyen keresi,
+  és a frissebbet olvassa.
 
 ### 2. claude.ai (OAuth bejelentkezés, minden eszköz)
 
@@ -197,10 +202,15 @@ A beállítások helye: `%APPDATA%\ClaudeUsageMonitor\settings.json` (kézzel is
 
 ## Ha nem jelenik meg adat
 
-1. Fut a Claude Desktop? Indítsd el, és várj egy mérési ciklust (max. 5 perc).
-2. Létezik a `%APPDATA%\Claude\plan-usage-history.json`? Ha máshol van, add meg a
-   Beállítások → Adatforrás lapon.
+1. Írt már naplót a Claude Desktop? Indítsd el, és kattints egyszer jobb gombbal a tálcaikonjára:
+   ettől kérdezi le a használatot és írja meg a naplót. Az, hogy be vagy lépve a Claude Desktopba,
+   önmagában nem elég.
+2. Létezik a `plan-usage-history.json` – a `%APPDATA%\Claude\` mappában, vagy (Windows-csomagként
+   telepített Claude Desktopnál) a `%LOCALAPPDATA%\Packages\Claude_…\LocalCache\Roaming\Claude\`
+   mappában? Ha máshol van, add meg a Beállítások → Adatforrás lapon.
 3. Több fiókod van? Válaszd ki a megfelelő profilt ugyanott.
+4. Régi számok? A helyi napló csak annyira friss, amennyire a Claude Desktop utoljára írta. A magától
+   frissülő számokhoz jelentkezz be a claude.ai fiókoddal (jobb klikk a panelen → Bejelentkezés).
 
 ## Nyelvek
 
