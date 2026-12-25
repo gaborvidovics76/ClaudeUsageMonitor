@@ -25,7 +25,10 @@ enum Bookmarks {
         }
         NSApp.activate(ignoringOtherApps: true)
         guard panel.runModal() == .OK, let url = panel.url else { return nil }
-        guard let data = try? url.bookmarkData(options: .withSecurityScope, includingResourceValuesForKeys: nil, relativeTo: nil) else {
+        // read-only: the Open panel grants read access only (user-selected.read-only), and macOS 27 refuses a
+        // read-write bookmark for such an item (EPERM), which left the app without access after the choice
+        guard let data = try? url.bookmarkData(options: [.withSecurityScope, .securityScopeAllowOnlyReadAccess],
+                                               includingResourceValuesForKeys: nil, relativeTo: nil) else {
             return nil
         }
         return (url, data)
