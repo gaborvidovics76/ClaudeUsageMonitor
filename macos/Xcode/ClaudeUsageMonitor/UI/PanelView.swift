@@ -1,4 +1,4 @@
-// The floating ("post-it") panel - a fully custom-drawn view (port of claude_usage/widget.py).
+// The floating ("post-it") panel - a fully custom-drawn view (the counterpart of the Windows app's widget.py).
 // Everything is drawn in a flipped coordinate system, so the geometry is the same as on Windows.
 
 import AppKit
@@ -8,7 +8,7 @@ let rowHeight: CGFloat = 15          // one line of the small list under the gau
 
 /// Plan badge: gradient start / end per plan.
 private let planStyle: [String: (RGBA, RGBA)] = [
-    "pro": (RGBA(217, 119, 87), RGBA(242, 166, 90)),
+    "pro": (RGBA(226, 138, 70), RGBA(242, 176, 96)),
     "max": (RGBA(124, 92, 255), RGBA(230, 107, 214)),
     "team": (RGBA(45, 140, 255), RGBA(38, 198, 190)),
     "enterprise": (RGBA(84, 96, 120), RGBA(150, 162, 186)),
@@ -114,18 +114,7 @@ final class PanelView: NSView {
 
     func detailRows() -> [PanelRow] {
         guard metrics.ok else { return [] }
-        return serverRows() + productRows() + localRows()
-    }
-
-    /// This week's split by product, from the server (every device). A share, not a limit - its own
-    /// header and neutral colours, like the local split. Off unless asked for.
-    private func productRows() -> [PanelRow] {
-        guard settings.showProducts else { return [] }
-        let rows = metrics.products.filter { !settings.isHidden("product:" + $0.key) && $0.percent >= 0.5 }.map {
-            PanelRow(id: "product:" + $0.key, label: $0.displayLabel, value: $0.percent, right: "\(pct0($0.percent))%", resetMs: nil)
-        }
-        if rows.isEmpty { return [] }
-        return [PanelRow(id: "@header", label: tr("detail.products_header"), value: nil, right: "", resetMs: nil)] + rows
+        return serverRows() + localRows()
     }
 
     private func serverRows() -> [PanelRow] {
@@ -138,11 +127,6 @@ final class PanelView: NSView {
                 if !s.showModelList || row.id.lowercased() == big { continue }
             } else if !s.showSurfaces { continue }
             out.append(PanelRow(id: row.id, label: row.displayLabel, value: row.value, right: "\(pct0(row.value))%", resetMs: row.resetInMs))
-        }
-        if let rs = m.resets, rs.count > 0, s.showResets, !s.isHidden("resets") {
-            // a saved limit reset: how many can be redeemed, and (in the reset column) when the first
-            // one expires. No bar - it is not a percentage.
-            out.append(PanelRow(id: "resets", label: tr("detail.resets"), value: nil, right: "\(rs.count)", resetMs: rs.expiresInMs))
         }
         if let ex = m.extra, s.showExtraUsage, !s.isHidden("extra") {
             if ex.enabled {
@@ -458,7 +442,7 @@ final class PanelView: NSView {
         paintStatusDot(dot, pal.status(worst, warn: settings.warn, danger: settings.danger))
 
         let titleStyle = TextStyle(qt: 6.8 * k, .semibold, pal.dim, kern: 1.4 * k)
-        let title = "CLAUDE USAGE"
+        let title = "USAGE LIMITS"
         Draw.text(title, in: CGRect(x: r.minX + 14 * k, y: r.minY, width: r.width * 0.6, height: 14 * k), titleStyle)
         var tx = r.minX + 14 * k + Draw.textWidth(title, titleStyle) + 9 * k
         let badgeW = paintBadge(tx, r.minY)

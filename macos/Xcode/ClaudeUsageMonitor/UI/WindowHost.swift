@@ -63,7 +63,7 @@ enum UI {
     static let text = Color(red: 0xd6 / 255, green: 0xdb / 255, blue: 0xe8 / 255)
     static let bright = Color(red: 0xf0 / 255, green: 0xf3 / 255, blue: 0xfa / 255)
     static let hint = Color(red: 0x79 / 255, green: 0x83 / 255, blue: 0x9a / 255)
-    static let accent = Color(red: 0xd9 / 255, green: 0x77 / 255, blue: 0x57 / 255)
+    static let accent = Color(red: 0x78 / 255, green: 0xa2 / 255, blue: 0xff / 255)
     static let link = Color(red: 0x8f / 255, green: 0xb0 / 255, blue: 0xff / 255)
     static let error = Color(red: 0xff / 255, green: 0x9a / 255, blue: 0xa5 / 255)
 }

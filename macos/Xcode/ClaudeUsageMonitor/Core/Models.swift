@@ -1,5 +1,4 @@
-// Data model shared by the panel, the history window and both data sources
-// (port of claude_usage/datasource.py).
+// Data model shared by the panel, the history window and both data sources.
 
 import Foundation
 
@@ -13,7 +12,7 @@ struct Sample {
     var org: String
     var fh: Double          // 5-hour window, percent
     var sd: Double          // weekly limit, percent
-    var mo: Double = 0      // model-scoped weekly (claude.ai source only)
+    var mo: Double = 0      // model-scoped weekly (only when the data has one)
 }
 
 /// The current state of one limit (5-hour, weekly or per-model).
@@ -35,7 +34,7 @@ struct Gauge {
 
 /// A secondary limit shown in the small list under the gauges.
 struct DetailRow {
-    var id: String          // "model:Opus" | "surface:<name>" | "kind:<kind>"
+    var id: String          // "model:<name>" | "surface:<name>" | "kind:<kind>"
     var category: String    // model | surface | other
     var label: String
     var value: Double = 0
@@ -46,43 +45,9 @@ struct DetailRow {
         return max(0, r - nowMs())
     }
 
-    /// Display name of the row (the connected-apps surface and the Routines window have translated names).
+    /// Display name of the row (the connected-apps surface has a translated name).
     var displayLabel: String {
-        switch label {
-        case "@oauth_apps": return tr("detail.surface.oauth_apps")
-        case "@cowork": return tr("detail.surface.cowork")
-        default: return label
-        }
-    }
-}
-
-/// One row of the server's weekly breakdown: which product (Claude Code, chats, Cowork, other) took
-/// what share of this week's usage - every device of the account together.
-struct ProductShare {
-    var key: String         // claude_code | chat | cowork | other | ...
-    var label: String       // the server's display name (English)
-    var percent: Double = 0 // share of the week, 0-100
-
-    var displayLabel: String {
-        switch key {
-        case "chat": return tr("detail.product.chat")
-        case "other": return tr("detail.product.other")
-        default: return label.isEmpty ? key.replacingOccurrences(of: "_", with: " ").capitalized : label
-        }
-    }
-}
-
-/// Saved limit resets: a reset Anthropic hands out that the user may keep and redeem whenever they
-/// choose (on claude.ai, Settings > Usage). The app never redeems one.
-struct ResetGrants {
-    var count = 0                   // resets that can still be redeemed
-    var total = 0                   // resets handed out altogether (in the still-valid grants)
-    var expiresAt: Int64? = nil     // epoch ms: the earliest expiry among the redeemable ones
-    var eligible = true
-
-    var expiresInMs: Int64? {
-        guard let e = expiresAt else { return nil }
-        return max(0, e - nowMs())
+        label == "@oauth_apps" ? tr("detail.surface.oauth_apps") : label
     }
 }
 
@@ -96,9 +61,9 @@ struct ExtraUsage {
     var disabledReason = ""
 }
 
-/// What the profile endpoint says about the plan. Never logged, never sent anywhere.
+/// The plan shown on the badge (the demo data has one). Never logged, never sent anywhere.
 struct ProfileInfo {
-    var plan = ""           // pro | max | team | enterprise | ""
+    var plan = ""           // shown in capitals on the badge; "" = no badge
     var tier = ""
     var name = ""
     var orgType = ""
@@ -136,9 +101,7 @@ struct Metrics {
     var extra: ExtraUsage? = nil
     var profile: ProfileInfo? = nil
     var modelName = ""
-    var resets: ResetGrants? = nil  // saved limit resets (claude.ai source only)
     var active = ""                 // the gauge whose limit applies right now: fh | sd | mo | ""
-    var products: [ProductShare] = []   // this week by product (claude.ai source only)
 
     var hasModel: Bool { !modelName.isEmpty }
 

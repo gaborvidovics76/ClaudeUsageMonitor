@@ -1,5 +1,5 @@
-// Small rolling text logs in the app's own Application Support folder (startup.log, api.log).
-// No secrets are ever written: the API log records status codes and field NAMES only.
+// A small rolling text log in the app's own Application Support folder (startup.log).
+// No personal data is ever written to it.
 
 import Foundation
 
@@ -7,7 +7,6 @@ enum Log {
     private static let queue = DispatchQueue(label: "hu.dinorr.claudeusagemonitor.log")
 
     static func startup(_ message: String) { write("startup.log", message, limit: 60_000) }
-    static func api(_ message: String) { write("api.log", message, limit: 80_000) }
 
     private static func write(_ file: String, _ message: String, limit: Int) {
         let line = "\(stamp())  \(message)\n"

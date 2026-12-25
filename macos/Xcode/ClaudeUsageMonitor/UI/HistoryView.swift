@@ -1,4 +1,4 @@
-// History window: timeline and statistics (port of claude_usage/history.py).
+// History window: timeline and statistics.
 
 import SwiftUI
 

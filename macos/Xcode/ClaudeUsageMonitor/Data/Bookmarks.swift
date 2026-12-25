@@ -17,7 +17,7 @@ enum Bookmarks {
         panel.canChooseDirectories = directory
         panel.canCreateDirectories = false
         panel.allowsMultipleSelection = false
-        panel.showsHiddenFiles = true          // ~/.claude is a hidden folder
+        panel.showsHiddenFiles = true          // the folder of the session logs is a hidden one
         panel.directoryURL = directory ? startAt : startAt.deletingLastPathComponent()
         if !directory && !allowedExtensions.isEmpty {
             panel.allowedContentTypes = allowedExtensions.compactMap { UTTypeFor($0) }
@@ -48,7 +48,7 @@ enum Bookmarks {
         return body(url)
     }
 
-    /// A short, human-readable path for the Settings window ("~/Library/Application Support/Claude/…").
+    /// A short, human-readable path for the Settings window ("~/Library/Application Support/…").
     static func display(_ data: Data) -> String {
         guard let url = resolve(data) else { return "" }
         let home = AppInfo.realHome.path

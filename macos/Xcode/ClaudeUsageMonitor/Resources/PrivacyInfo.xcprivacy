@@ -7,7 +7,7 @@
 	<false/>
 	<key>NSPrivacyTrackingDomains</key>
 	<array/>
-	<!-- Nothing is collected: usage figures are fetched for display only and never leave the device;
+	<!-- Nothing is collected: the usage figures are read from local files for display only and never leave the device;
 	     the optional "message to the developer" form is sent only when the user presses Send
 	     (user-initiated, infrequent, not for tracking - the App Privacy "optional disclosure" case). -->
 	<key>NSPrivacyCollectedDataTypes</key>

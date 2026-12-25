@@ -1,4 +1,4 @@
-// Settings - the same keys as the Windows app (claude_usage/settings.py), kept in UserDefaults
+// Settings - the same keys as the Windows app, kept in UserDefaults
 // (the place Apple expects an app's preferences; it lives inside the sandbox container).
 //
 // The `@Stored` wrapper publishes every change through `objectWillChange`, so SwiftUI views and
@@ -42,41 +42,44 @@ struct Stored<Value> {
 }
 
 enum AppInfo {
-    static let name = "Usage Monitor for Claude AI"   // = APP_DISPLAY_NAME = the App Store name
+    static let name = "Usage Limit Monitor"   // = APP_DISPLAY_NAME = the App Store name
     static var version: String {
         (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String) ?? "0.0.0"
     }
     static var build: String { (Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String) ?? "0" }
-    static let site = "https://claudeusagemonitor.com/"
-    static let repo = "https://github.com/gaborvidovics76/ClaudeUsageMonitor"
+    /// The program's page: support, terms of use and privacy (one page, English and Hungarian).
+    static let site = "https://dinorr.hu/usage-limit-monitor/"
+    static let siteLabel = "dinorr.hu/usage-limit-monitor"
     static let author = "Vidovics Gábor"
-    static let feedbackURL = "https://claudeusagemonitor.com/usage-api/app-feedback.php"
-    /// Filled in once the app exists in App Store Connect (the numeric id in the store URL).
-    /// Empty = the "Rate on the App Store" items stay hidden.
-    static let appStoreID = ""
+    /// Where the "Message to the developer" form is sent (only when the user presses Send).
+    static let feedbackURL = "https://dinorr.hu/usage-limit-monitor/feedback.php"
+    /// The numeric id in the store URL. Empty = the "Rate on the App Store" items stay hidden.
+    static let appStoreID = "6820559262"
 
     static var appStoreURL: URL? {
         appStoreID.isEmpty ? nil : URL(string: "macappstore://apps.apple.com/app/id\(appStoreID)?action=write-review")
     }
 
-    /// The website in the program's language (/ = English, /hu/, /pt-pt/, /zh-cn/ ...).
-    static func siteURL(lang: String? = nil, fragment: String = "") -> URL {
-        let code = lang ?? L10n.current
-        var s = site
-        if code != "" && code != "en" { s += (L10n.siteFolder[code] ?? code.lowercased()) + "/" }
-        if !fragment.isEmpty { s += "#" + fragment }
-        return URL(string: s)!
+    /// The website (the page is in English, with a Hungarian part); `fragment` jumps to a section.
+    static func siteURL(fragment: String = "") -> URL {
+        URL(string: fragment.isEmpty ? site : site + "#" + fragment)!
     }
 
-    /// ~/Library/Application Support/ClaudeUsageMonitor inside the sandbox container.
-    static var supportDirectory: URL {
-        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
-        let dir = base.appendingPathComponent("ClaudeUsageMonitor", isDirectory: true)
-        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+    /// ~/Library/Application Support/UsageLimitMonitor inside the sandbox container. A folder left
+    /// by a version before the rename is moved over once, so the logs and the history stay.
+    static let supportDirectory: URL = {
+        let fm = FileManager.default
+        let base = fm.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
+        let dir = base.appendingPathComponent("UsageLimitMonitor", isDirectory: true)
+        let old = base.appendingPathComponent("ClaudeUsageMonitor", isDirectory: true)   // the folder's name before 2.9.8
+        if !fm.fileExists(atPath: dir.path) && fm.fileExists(atPath: old.path) {
+            try? fm.moveItem(at: old, to: dir)
+        }
+        try? fm.createDirectory(at: dir, withIntermediateDirectories: true)
         return dir
-    }
+    }()
 
-    /// The user's real home folder (not the sandbox container): where Claude Desktop keeps its log.
+    /// The user's real home folder (not the sandbox container): where the usage log is kept.
     static var realHome: URL {
         if let pw = getpwuid(getuid()), let dir = pw.pointee.pw_dir {
             return URL(fileURLWithPath: String(cString: dir), isDirectory: true)
@@ -84,13 +87,14 @@ enum AppInfo {
         return FileManager.default.homeDirectoryForCurrentUser
     }
 
-    /// ~/Library/Application Support/Claude/plan-usage-history.json (Claude Desktop's own log).
+    /// Where the usage log normally is; the Open panel starts here, the user confirms the file.
     static var defaultDesktopLog: URL {
         realHome.appendingPathComponent("Library/Application Support/Claude/plan-usage-history.json")
     }
 
-    /// ~/.claude - Claude Code's folder (its logs live in ~/.claude/projects).
-    static var defaultClaudeCodeFolder: URL { realHome.appendingPathComponent(".claude", isDirectory: true) }
+    /// Where the per-model session logs normally are (a hidden folder in the home folder, the logs
+    /// in its "projects" subfolder); the Open panel starts here, the user confirms the folder.
+    static var defaultLocalLogsFolder: URL { realHome.appendingPathComponent(".claude", isDirectory: true) }
 }
 
 let gaugeIDs = ["fh", "mo", "sd"]
@@ -103,7 +107,7 @@ final class Settings: ObservableObject {
     @Stored("language", "") var language: String               // "" = system language
 
     // --- data source
-    @Stored("source", "local") var source: String               // local | api | demo
+    @Stored("source", "local") var source: String               // local | demo
     @Stored("org", "") var org: String
     @Stored("refresh_seconds", 5) var refreshSeconds: Int
 
@@ -127,7 +131,6 @@ final class Settings: ObservableObject {
     @Stored("show_five_hour", true) var showFiveHour: Bool
     @Stored("show_weekly", true) var showWeekly: Bool
     @Stored("show_model", true) var showModel: Bool
-    @Stored("model_filter", "Fable") var modelFilter: String
     @Stored("model_scale", 1.0) var modelScale: Double
     @Stored("gauge_order", "fh,mo,sd") var gaugeOrder: String
     @Stored("show_spark", true) var showSpark: Bool
@@ -136,8 +139,6 @@ final class Settings: ObservableObject {
     @Stored("show_model_list", true) var showModelList: Bool
     @Stored("show_surfaces", true) var showSurfaces: Bool
     @Stored("show_extra_usage", true) var showExtraUsage: Bool
-    @Stored("show_resets", true) var showResets: Bool               // saved limit resets (only when there is one)
-    @Stored("show_products", false) var showProducts: Bool          // this week's split by product (server, every device) - opt-in
     @Stored("show_local_models", true) var showLocalModels: Bool
     @Stored("detail_hidden", [String]()) var detailHidden: [String]
     @Stored("show_burn", true) var showBurn: Bool
@@ -152,15 +153,13 @@ final class Settings: ObservableObject {
     @Stored("notify_enabled", true) var notifyEnabled: Bool
     @Stored("notify_on_reset", true) var notifyOnReset: Bool
     @Stored("notify_stale", true) var notifyStale: Bool
-    @Stored("notify_resets", true) var notifyResets: Bool           // a saved limit reset: when a limit is full, and before it expires
-    @Stored("resets_warned", 0.0) var resetsWarned: Double          // expiry (epoch ms) the expiry reminder was already shown for
 
     // --- system
     @Stored("first_run_done", false) var firstRunDone: Bool
 
     // --- sandbox: security-scoped bookmarks of the files the user granted access to
     @Stored("bookmark_desktop_log", Data()) var desktopLogBookmark: Data
-    @Stored("bookmark_claude_code", Data()) var claudeCodeBookmark: Data
+    @Stored("bookmark_claude_code", Data()) var localLogsBookmark: Data    // key kept: the grant of earlier versions stays valid
 
     var warn: Double { Double(warnThreshold) }
     var danger: Double { Double(dangerThreshold) }
@@ -184,7 +183,7 @@ final class Settings: ObservableObject {
 
     /// Restore the defaults (the bookmarks and the first-run flag are kept).
     func reset() {
-        let keep = ["first_run_done", "bookmark_desktop_log", "bookmark_claude_code", "language"]
+        let keep = ["first_run_done", "bookmark_desktop_log", "bookmark_claude_code", "language", "legacy_signin_removed"]
         let d = UserDefaults.standard
         for (key, _) in d.dictionaryRepresentation() where !keep.contains(key) && !key.hasPrefix("NS") && !key.hasPrefix("Apple") && !key.hasPrefix("com.apple") {
             d.removeObject(forKey: key)

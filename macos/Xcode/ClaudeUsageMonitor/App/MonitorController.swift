@@ -1,5 +1,5 @@
 // Controller: the panel, the menu bar item, the timers, the menu, notifications and the windows
-// (port of claude_usage/app.py).
+// (the counterpart of the Windows app's app.py).
 
 import AppKit
 import Combine
@@ -9,9 +9,6 @@ final class MonitorController {
     let settings = Settings()
     private let localReader: LocalLogReader
     private let demo = DemoSource()
-    #if CLAUDE_SIGN_IN
-    private var api: ApiSource!
-    #endif
     private var reader: UsageSource
     private var metrics = Metrics()
 
@@ -24,7 +21,6 @@ final class MonitorController {
     private var pulse: Timer?
     private var busyUntil = 0.0
     private var last: [String: Double] = [:]
-    private var loginNotified = false
     private var staleNotified = false
     private var localSeen = -1
     private var localWindow: Double? = nil
@@ -37,23 +33,20 @@ final class MonitorController {
     private var helpWindow: WindowHost<HelpView>?
     private var feedbackWindow: WindowHost<FeedbackView>?
     private var historyModel: HistoryModel?
-    #if CLAUDE_SIGN_IN
-    private var signInWindow: WindowHost<SignInView>?
-    #endif
 
     init() {
         // language: saved value (migrated), or the system language if supported, else English
         if settings.language == "pt" || settings.language == "es" { settings.language = L10n.migrate(settings.language) }
         L10n.setLanguage(settings.language.isEmpty ? L10n.systemLanguage() : settings.language)
 
+        // settings written by an earlier version: the removed server source falls back to the local
+        // log, and the renamed theme keeps its colours
+        if settings.source != "local" && settings.source != "demo" { settings.source = "local" }
+        if settings.theme == "claude" { settings.theme = "ember" }
+
         localReader = LocalLogReader(settings: settings)
         localModels = LocalModelUsage(settings: settings)
         reader = localReader
-        #if CLAUDE_SIGN_IN
-        api = ApiSource(tokens: Keychain.loadTokens(), backfill: localReader.backfillSamples()) { tokens in
-            Keychain.saveTokens(tokens)          // the background worker refreshed the token - keep it
-        }
-        #endif
         panelView = PanelView(settings: settings)
         panel = PanelWindow(settings: settings, view: panelView)
 
@@ -77,7 +70,7 @@ final class MonitorController {
         if !settings.firstRunDone {
             settings.firstRunDone = true
             Notifier.shared.notify(AppInfo.name, tr("notify.first_run"))
-            // the sandbox needs the user's choice of the log file (or the demo / claude.ai source)
+            // the sandbox needs the user's choice of the log file (or the demo data)
             showSettings()
         }
     }
@@ -93,14 +86,6 @@ final class MonitorController {
         }
     }
 
-    private var usingAPI: Bool {
-        #if CLAUDE_SIGN_IN
-        return reader === api
-        #else
-        return false
-        #endif
-    }
-
     func applySettings() {
         let s = settings
         if s.clickThrough && !clickThroughWas {
@@ -108,23 +93,11 @@ final class MonitorController {
             Notifier.shared.notify(AppInfo.name, tr("notify.click_through_mac"))
         }
         clickThroughWas = s.clickThrough
-        switch s.source {
-        case "demo":
-            reader = demo
-        case "api":
-            #if CLAUDE_SIGN_IN
-            api.modelFilter = s.modelFilter.trimmingCharacters(in: .whitespaces).isEmpty ? "Fable" : s.modelFilter.trimmingCharacters(in: .whitespaces)
-            reader = api.hasTokens ? api : localReader
-            #else
-            reader = localReader
-            #endif
-        default:
-            reader = localReader
-        }
+        reader = s.source == "demo" ? demo : localReader
         NSApp.setActivationPolicy(s.showInDock ? .regular : .accessory)
         panel.applySettings()
         if s.visible { panel.orderFrontRegardless() } else { panel.orderOut(nil) }
-        let interval = (usingAPI || reader === demo) ? 10 : max(2, s.refreshSeconds)
+        let interval = reader === demo ? 10 : max(2, s.refreshSeconds)
         timer?.invalidate()
         timer = Timer.scheduledTimer(withTimeInterval: TimeInterval(interval), repeats: true) { [weak self] _ in self?.refresh() }
         refresh()
@@ -133,11 +106,7 @@ final class MonitorController {
     // MARK: - data
 
     private func isBusy() -> Bool {
-        var apiBusy = false
-        #if CLAUDE_SIGN_IN
-        apiBusy = usingAPI && api.busy
-        #endif
-        return apiBusy || Date().timeIntervalSince1970 < busyUntil
+        Date().timeIntervalSince1970 < busyUntil
     }
 
     private func pulseTick() {
@@ -152,20 +121,7 @@ final class MonitorController {
 
     private func syncActivity() {
         let busy = isBusy()
-        var note = "", retryIn: Double? = nil
-        #if CLAUDE_SIGN_IN
-        if usingAPI {
-            note = api.lastError
-            retryIn = api.retryIn
-            if api.needsLogin && !loginNotified {
-                loginNotified = true
-                Notifier.shared.notify(AppInfo.name, tr("notify.signin_needed"))
-            } else if !api.needsLogin {
-                loginNotified = false
-            }
-        }
-        #endif
-        panelView.setActivity(busy: busy, note: note, retryIn: retryIn)
+        panelView.setActivity(busy: busy, note: "", retryIn: nil)
         if busy && pulse == nil {
             pulse = Timer.scheduledTimer(withTimeInterval: 0.12, repeats: true) { [weak self] _ in self?.pulseTick() }
         }
@@ -183,11 +139,7 @@ final class MonitorController {
 
     func forceRefresh() {
         busyUntil = Date().timeIntervalSince1970 + 0.9
-        #if CLAUDE_SIGN_IN
-        if usingAPI { api.forceRefresh() } else { localReader.invalidate() }
-        #else
         localReader.invalidate()
-        #endif
         refresh()
     }
 
@@ -241,12 +193,6 @@ final class MonitorController {
         for row in panelView.detailRows().filter({ $0.id != "@header" }).prefix(3) { lines.append("\(row.label): \(row.right)") }
         if let p = m.profile, !p.badge.isEmpty, settings.showPlanBadge { lines[0] = "\(AppInfo.name)  \u{b7}  \(p.badge)" }
         lines.append(tr("panel.updated", fmtAge(m.ageSeconds)))
-        #if CLAUDE_SIGN_IN
-        if usingAPI && !api.lastError.isEmpty {
-            lines.append("! " + api.lastError.replacingOccurrences(of: "\n", with: " "))
-            if let wait = api.retryIn { lines.append(tr("panel.retry_in", Int(wait) + 1)) }
-        }
-        #endif
         statusBar.update(value: value, color: color, tooltip: lines.joined(separator: "\n"))
     }
 
@@ -255,8 +201,6 @@ final class MonitorController {
         guard m.ok else { return }
         var gauges: [(String, String, Gauge)] = [("fh", tr("panel.five_hour"), m.fiveHour), ("sd", tr("panel.weekly"), m.weekly)]
         if m.hasModel { gauges.append(("mo", tr("panel.model", m.modelName.uppercased()), m.model)) }
-        let rs = m.resets
-        let hasReset = s.notifyResets && (rs?.count ?? 0) > 0
         for (key, label, gauge) in gauges {
             let prev = last[key]
             last[key] = gauge.value
@@ -271,16 +215,6 @@ final class MonitorController {
             if s.notifyOnReset && prev > 15 && gauge.value <= 1 {
                 Notifier.shared.notify(label, tr("notify.reset_done", label))
             }
-            if hasReset && prev < 99.5 && gauge.value >= 99.5 {
-                // the limit is full - and there is a saved reset the user may redeem right now
-                Notifier.shared.notify(label, tr("notify.reset_available", label))
-            }
-        }
-        // a saved reset that is about to expire unused: one reminder per grant, 3 days ahead
-        if hasReset, let rs = rs, let left = rs.expiresInMs, left <= 3 * 86_400_000,
-           let at = rs.expiresAt, s.resetsWarned != Double(at) {
-            s.resetsWarned = Double(at)
-            Notifier.shared.notify(tr("detail.resets"), tr("notify.reset_expiring", fmtDelta(left)))
         }
         if s.notifyStale {
             if m.stale && !staleNotified {
@@ -304,30 +238,32 @@ final class MonitorController {
         menu.add(tr("menu.panel_visible"), checked: s.visible) { s.visible.toggle() }
         menu.add(tr("set.show_spark"), checked: s.showSpark) { s.showSpark.toggle() }
 
-        // per-model gauge: show / size / order, in one submenu named after the model
-        let mname = (m.modelName.isEmpty ? (s.modelFilter.isEmpty ? "Fable" : s.modelFilter) : m.modelName).uppercased()
-        let inAPI = usingAPI || reader === demo
-        let modelMenu = menu.submenu(tr("menu.model_gauge", mname))
-        modelMenu.add(tr("set.show_model"), checked: s.showModel, enabled: inAPI) { s.showModel.toggle() }
-        let msize = modelMenu.submenu(tr("menu.size"), enabled: inAPI)
-        for (key, value) in [("size.small", 0.7), ("size.normal", 1.0), ("size.large", 1.3), ("size.extra", 1.6)] {
-            msize.add(tr(key), checked: abs(s.modelScale - value) < 0.01) { s.modelScale = value }
-        }
-        let order = modelMenu.submenu(tr("menu.order"))
-        let names = ["fh": tr("panel.five_hour_short"), "mo": mname, "sd": tr("panel.week_short")]
-        for perm in gaugeOrders {
-            let label = perm.split(separator: ",").map { names[String($0)] ?? String($0) }.joined(separator: " \u{b7} ")
-            order.add(label, checked: s.gaugeOrder == perm) { s.gaugeOrder = perm }
+        // per-model gauge: show / size / order, in one submenu named after the model - only when the
+        // data has such a limit (the local log has the session and the weekly limit only)
+        let rich = m.ok && m.hasModel
+        if rich {
+            let mname = m.modelName.uppercased()
+            let modelMenu = menu.submenu(tr("menu.model_gauge", mname))
+            modelMenu.add(tr("set.show_model"), checked: s.showModel) { s.showModel.toggle() }
+            let msize = modelMenu.submenu(tr("menu.size"))
+            for (key, value) in [("size.small", 0.7), ("size.normal", 1.0), ("size.large", 1.3), ("size.extra", 1.6)] {
+                msize.add(tr(key), checked: abs(s.modelScale - value) < 0.01) { s.modelScale = value }
+            }
+            let order = modelMenu.submenu(tr("menu.order"))
+            let names = ["fh": tr("panel.five_hour_short"), "mo": mname, "sd": tr("panel.week_short")]
+            for perm in gaugeOrders {
+                let label = perm.split(separator: ",").map { names[String($0)] ?? String($0) }.joined(separator: " \u{b7} ")
+                order.add(label, checked: s.gaugeOrder == perm) { s.gaugeOrder = perm }
+            }
         }
 
         let details = menu.submenu(tr("menu.details"))
         let toggles: [(String, ReferenceWritableKeyPath<Settings, Bool>)] = [
             ("show_plan_badge", \.showPlanBadge), ("show_plan_name", \.showPlanName), ("show_model_list", \.showModelList),
-            ("show_surfaces", \.showSurfaces), ("show_extra_usage", \.showExtraUsage), ("show_resets", \.showResets),
-            ("show_products", \.showProducts), ("show_local_models", \.showLocalModels),
+            ("show_surfaces", \.showSurfaces), ("show_extra_usage", \.showExtraUsage), ("show_local_models", \.showLocalModels),
         ]
         for (key, path) in toggles {
-            details.add(tr("set." + key), checked: s[keyPath: path], enabled: inAPI || key == "show_local_models") {
+            details.add(tr("set." + key), checked: s[keyPath: path], enabled: rich || key == "show_local_models") {
                 s[keyPath: path].toggle()
             }
         }
@@ -353,22 +289,8 @@ final class MonitorController {
 
         let srcMenu = menu.submenu(tr("menu.source"))
         srcMenu.add(tr("source.local"), checked: s.source == "local") { [weak self] in self?.setSource("local") }
-        #if CLAUDE_SIGN_IN
-        srcMenu.add(tr("source.api"), checked: s.source == "api") { [weak self] in self?.setSource("api") }
-        #endif
         srcMenu.add(tr("source.demo"), checked: s.source == "demo") { [weak self] in self?.setSource("demo") }
-        #if CLAUDE_SIGN_IN
-        if api.hasTokens {
-            srcMenu.addItem(.separator())
-            srcMenu.add(tr("menu.logout")) { [weak self] in self?.logout() }
-        }
-        #endif
         menu.addItem(.separator())
-        #if CLAUDE_SIGN_IN
-        if !api.hasTokens || api.needsLogin {
-            menu.add(tr("menu.login")) { [weak self] in self?.login() }
-        }
-        #endif
         if s.source == "local" && !localReader.hasAccess {
             menu.add(tr("menu.grant_access")) { [weak self] in self?.grantDesktopLog() }
         }
@@ -409,18 +331,9 @@ final class MonitorController {
         historyWindow?.close(); historyWindow = nil
         helpWindow?.close(); helpWindow = nil
         feedbackWindow?.close(); feedbackWindow = nil
-        #if CLAUDE_SIGN_IN
-        signInWindow?.close(); signInWindow = nil
-        #endif
     }
 
     private func setSource(_ source: String) {
-        #if CLAUDE_SIGN_IN
-        if source == "api" && !api.hasTokens {
-            login()
-            return
-        }
-        #endif
         settings.source = source
     }
 
@@ -432,54 +345,6 @@ final class MonitorController {
         }
         if enable && StartAtLogin.requiresApproval { StartAtLogin.openSystemSettings() }
         Notifier.shared.notify(AppInfo.name, enable ? tr("notify.autostart_on") : tr("notify.autostart_off"))
-    }
-
-    // MARK: - sign-in
-
-    var signInAvailable: Bool {
-        #if CLAUDE_SIGN_IN
-        return true
-        #else
-        return false
-        #endif
-    }
-
-    var isSignedIn: Bool {
-        #if CLAUDE_SIGN_IN
-        return api.hasTokens
-        #else
-        return false
-        #endif
-    }
-
-    func login() {
-        #if CLAUDE_SIGN_IN
-        let model = SignInModel()
-        model.onSuccess = { [weak self] tokens in
-            guard let self = self else { return }
-            Keychain.saveTokens(tokens)
-            self.api.setTokens(tokens)
-            self.settings.source = "api"
-            Notifier.shared.notify(AppInfo.name, tr("notify.login_ok"))
-        }
-        model.onClose = { [weak self] in self?.signInWindow?.close(); self?.signInWindow = nil }
-        let host = WindowHost(title: "\(AppInfo.name) \u{2013} \(tr("dlg.login_title"))", size: NSSize(width: 480, height: 400), resizable: false) {
-            SignInView(model: model)
-        }
-        host.onClose = { model.windowDidClose() }   // title-bar close too: cancel the sheet, stop the listener
-        signInWindow = host
-        host.show()
-        model.window = host.window   // the system sign-in sheet is attached to this window
-        #endif
-    }
-
-    func logout() {
-        #if CLAUDE_SIGN_IN
-        Keychain.clear()
-        api.setTokens(nil)
-        settings.source = "local"
-        Notifier.shared.notify(AppInfo.name, tr("notify.logout"))
-        #endif
     }
 
     // MARK: - sandbox grants
@@ -494,10 +359,10 @@ final class MonitorController {
         }
     }
 
-    func grantClaudeCode() {
-        if let (_, data) = Bookmarks.pick(directory: true, startAt: AppInfo.defaultClaudeCodeFolder,
-                                          title: tr("set.local_models_path"), message: tr("set.claude_code_hint_mac")) {
-            settings.claudeCodeBookmark = data
+    func grantLocalLogs() {
+        if let (_, data) = Bookmarks.pick(directory: true, startAt: AppInfo.defaultLocalLogsFolder,
+                                          title: tr("set.local_models_path"), message: tr("set.local_logs_hint_mac")) {
+            settings.localLogsBookmark = data
             localModels.resetState()
             localModels.scan(force: true)
             refresh()
@@ -523,12 +388,8 @@ final class MonitorController {
     func showSettings() {
         if let w = settingsWindow, w.isVisible { w.show(); return }
         let actions = SettingsActions(
-            login: { [weak self] in self?.login() },
-            logout: { [weak self] in self?.logout() },
-            isSignedIn: { [weak self] in self?.isSignedIn ?? false },
-            signInAvailable: signInAvailable,
             grantDesktopLog: { [weak self] in self?.grantDesktopLog() },
-            grantClaudeCode: { [weak self] in self?.grantClaudeCode() },
+            grantLocalLogs: { [weak self] in self?.grantLocalLogs() },
             reset: { [weak self] in self?.settings.reset() },
             openConfigFolder: { NSWorkspace.shared.activateFileViewerSelecting([AppInfo.supportDirectory]) },
             detailRows: { [weak self] in self?.settingsDetailRows() ?? [] },
@@ -544,10 +405,8 @@ final class MonitorController {
 
     private func settingsDetailRows() -> [(String, String)] {
         var rows = metrics.rows.map { ($0.id, $0.displayLabel) }
-        if let rs = metrics.resets, rs.count > 0 { rows.append(("resets", tr("detail.resets"))) }
         if metrics.extra != nil { rows.append(("extra", tr("detail.extra"))) }
-        rows += metrics.products.filter { $0.percent >= 0.5 }.map { ("product:" + $0.key, "\($0.displayLabel)  (\(tr("detail.product.group")))") }
-        rows += panelView.localModels.map { ("local:" + $0.name, "\($0.name)  (Claude Code)") }
+        rows += panelView.localModels.map { ("local:" + $0.name, "\($0.name)  (\(tr("detail.local_group")))") }
         return rows
     }
 

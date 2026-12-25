@@ -31,20 +31,41 @@ jobs:
                      -derivedDataPath build-xcode \
                      CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
                      build 2>&1 | tee build-xcode.log | grep -E "error:|warning:|BUILD|Compiling|Ld " || true
-          test -d build-xcode/Build/Products/Release/ClaudeUsageMonitor.app
+          test -d "build-xcode/Build/Products/Release/Usage Limit Monitor.app"
       - name: Check the bundle (localisations, privacy manifest, Info.plist)
         run: |
-          APP=build-xcode/Build/Products/Release/ClaudeUsageMonitor.app
+          APP="build-xcode/Build/Products/Release/Usage Limit Monitor.app"
           echo "lproj folders:"; ls "$APP/Contents/Resources" | grep -c '\.lproj$'
           test -f "$APP/Contents/Resources/PrivacyInfo.xcprivacy"
-          /usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" -c "Print :CFBundleVersion" -c "Print :LSUIElement" "$APP/Contents/Info.plist"
+          /usr/libexec/PlistBuddy -c "Print :CFBundleName" -c "Print :CFBundleDisplayName" -c "Print :CFBundleShortVersionString" -c "Print :CFBundleVersion" -c "Print :LSUIElement" "$APP/Contents/Info.plist"
+      - name: No third-party names in what the user can see (App Review 4.1 / 5.6)
+        run: |
+          # Every text of the bundle: the compiled string tables of all languages and the Info.plist.
+          # The app carries no other company's product or brand name - this step fails if one comes back.
+          APP="build-xcode/Build/Products/Release/Usage Limit Monitor.app"
+          WORK=$(mktemp -d)
+          cp "$APP/Contents/Info.plist" "$WORK/Info.plist"
+          find "$APP/Contents/Resources" -name '*.strings' | while read -r f; do
+            plutil -convert xml1 -o "$WORK/$(basename "$(dirname "$f")").$(basename "$f").xml" "$f"
+          done
+          plutil -convert xml1 "$WORK/Info.plist"
+          echo "files checked: $(ls "$WORK" | wc -l)"
+          # the bundle identifier and the keys are identifiers, not texts: drop them before the search
+          if sed -e 's/hu\.dinorr\.[a-z]*//g' -e '/<key>/d' "$WORK"/* \
+               | grep -inE 'claude|anthropic|sonnet|[^a-z]opus[^a-z]|[^a-z]fable[^a-z]|haiku|cowork'; then
+            echo "::error::a third-party name is in the app's texts"; exit 1
+          fi
+          echo "clean"
+      - name: The app declares what it uses (entitlements)
+        run: |
+          ! grep -q "network.server" macos/Xcode/ClaudeUsageMonitor/ClaudeUsageMonitor.entitlements
       - name: Package (zip, for a look at the result)
-        run: ditto -c -k --keepParent build-xcode/Build/Products/Release/ClaudeUsageMonitor.app ClaudeUsageMonitor-unsigned.zip
+        run: ditto -c -k --keepParent "build-xcode/Build/Products/Release/Usage Limit Monitor.app" UsageLimitMonitor-unsigned.zip
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ClaudeUsageMonitor-xcode
+          name: UsageLimitMonitor-xcode
           path: |
-            ClaudeUsageMonitor-unsigned.zip
+            UsageLimitMonitor-unsigned.zip
             build-xcode.log
           if-no-files-found: warn

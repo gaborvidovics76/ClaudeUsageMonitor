@@ -5,11 +5,16 @@
 
 Sources, in this order (later ones override):
   1. claude_usage/i18n*.py + claude_usage/langs/*.py  - the shared translations (macOS wording applied)
-  2. tools/extra_strings.json                         - keys that exist only in the macOS/App Store app
+  2. tools/extra_strings.json                         - keys that exist only in the macOS/App Store app,
+                                                        and the Mac wording of shared keys
 
 Only the keys the Swift sources actually use are emitted (every quoted literal in the .swift files is
-matched against the key set), plus whole key families that are built at run time ("theme.*",
-"layout.*", "size.*", "source.*", "set.show_*"). Keep the "{}" placeholders: the app fills them itself.
+matched against the key set), plus the keys that are built at run time (DYNAMIC_PREFIXES, DYNAMIC_KEYS).
+Keep the "{}" placeholders: the app fills them itself.
+
+The App Store app carries no third-party names (App Review, Guidelines 4.1 and 5.6): the run stops
+if any emitted text contains one (BANNED). Give such a shared key its own Mac wording in
+extra_strings.json - in every language, because a language left out keeps the shared text.
 """
 from __future__ import annotations
 
@@ -32,8 +37,16 @@ from claude_usage.i18n_mac import STRINGS_MAC  # noqa: E402
 
 # app language code -> Apple locale identifier (.lproj folder name)
 APPLE = {"es-ES": "es", "zh-CN": "zh-Hans", "zh-TW": "zh-Hant"}
-# keys built at run time from a prefix + a value
-DYNAMIC_PREFIXES = ("theme.", "layout.", "size.", "source.", "set.show_", "fb.err_")
+# keys built at run time from a prefix + a value: whole families ...
+DYNAMIC_PREFIXES = ("layout.", "fb.err_")
+# ... and single keys ("theme." + the keys of Core/Theme.swift)
+DYNAMIC_KEYS = ("theme.midnight", "theme.ember", "theme.graphite", "theme.neon", "theme.paper", "theme.postit")
+
+# Third-party names that must not appear in any text of the App Store app, in any language or script.
+BANNED = re.compile(
+    r"claude|anthropic|\bopus\b|sonnet|\bfable\b|haiku|cowork|claudeusagemonitor"
+    r"|клод|антропик|クロード|클로드|克劳德|克勞德",
+    re.IGNORECASE)
 
 
 def load_strings() -> dict:
@@ -71,7 +84,19 @@ def used_keys(strings: dict) -> set:
     for key in strings:
         if key.startswith(DYNAMIC_PREFIXES):
             keys.add(key)
+    keys.update(DYNAMIC_KEYS)
     return keys
+
+
+def banned_texts(catalog: dict) -> list:
+    """(key, language, the offending word) of every emitted text that carries a third-party name."""
+    found = []
+    for key, entry in sorted(catalog["strings"].items()):
+        for code, loc in sorted(entry["localizations"].items()):
+            m = BANNED.search(loc["stringUnit"]["value"])
+            if m:
+                found.append((key, code, m.group(0)))
+    return found
 
 
 def build(strings: dict, keys: set) -> dict:
@@ -109,6 +134,15 @@ def main() -> int:
     incomplete = [c for c, n in n_lang.items() if n < total]
     if incomplete:
         print("languages that fall back to English for some keys:", ", ".join(sorted(incomplete)))
+    bad = banned_texts(catalog)
+    if bad:
+        by_key = {}
+        for key, code, word in bad:
+            by_key.setdefault(key, []).append(f"{code}:{word}")
+        print(f"third-party names in {len(by_key)} key(s) - give them a Mac wording in extra_strings.json:")
+        for key, hits in by_key.items():
+            print(f"  {key}: {', '.join(hits[:8])}{' ...' if len(hits) > 8 else ''}")
+        return 1
     if check:
         return 0
     with open(OUT, "w", encoding="utf-8") as fh:

@@ -16,7 +16,7 @@
             <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "C0DE000000000000000000C1"
-               BuildableName = "ClaudeUsageMonitor.app"
+               BuildableName = "Usage Limit Monitor.app"
                BlueprintName = "ClaudeUsageMonitor"
                ReferencedContainer = "container:ClaudeUsageMonitor.xcodeproj">
             </BuildableReference>
@@ -47,7 +47,7 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "C0DE000000000000000000C1"
-            BuildableName = "ClaudeUsageMonitor.app"
+            BuildableName = "Usage Limit Monitor.app"
             BlueprintName = "ClaudeUsageMonitor"
             ReferencedContainer = "container:ClaudeUsageMonitor.xcodeproj">
          </BuildableReference>
@@ -64,7 +64,7 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "C0DE000000000000000000C1"
-            BuildableName = "ClaudeUsageMonitor.app"
+            BuildableName = "Usage Limit Monitor.app"
             BlueprintName = "ClaudeUsageMonitor"
             ReferencedContainer = "container:ClaudeUsageMonitor.xcodeproj">
          </BuildableReference>

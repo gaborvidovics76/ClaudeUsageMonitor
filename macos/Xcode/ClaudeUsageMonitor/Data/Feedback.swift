@@ -1,10 +1,10 @@
 // "Message to the developer" - sends the form to the project's own website over HTTPS
-// (port of claude_usage/feedback.py). Nothing leaves the machine unless the user presses Send.
+// Nothing leaves the machine unless the user presses Send.
 
 import Foundation
 
 enum Feedback {
-    static let consentVersion = "2026-10-06"       // bump when the privacy notice text changes
+    static let consentVersion = "2026-12-25"       // bump when the privacy notice text changes
     static let maxName = 80, maxEmail = 120, maxMessage = 4000
     static let errors = ["rate", "fields", "email", "consent", "links", "server", "network", "client"]
 
@@ -42,8 +42,8 @@ enum Feedback {
     static func send(_ payload: [String: Any], done: @escaping (Bool, String) -> Void) {
         DispatchQueue.global(qos: .userInitiated).async {
             let r = HTTP.request(AppInfo.feedbackURL, method: "POST", headers: [
-                "User-Agent": "ClaudeUsageMonitor/\(AppInfo.version)",
-                "X-UM-Client": "ClaudeUsageMonitor/\(AppInfo.version)",
+                "User-Agent": "UsageLimitMonitor/\(AppInfo.version)",
+                "X-UM-Client": "UsageLimitMonitor/\(AppInfo.version)",
                 "Content-Type": "application/json; charset=utf-8",
                 "Accept": "application/json",
                 "Cache-Control": "no-cache",
