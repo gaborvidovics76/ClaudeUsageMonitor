@@ -48,11 +48,11 @@ enum AppInfo {
     }
     static var build: String { (Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String) ?? "0" }
     /// The program's page: support, terms of use and privacy (one page, English and Hungarian).
-    static let site = "https://dinorr.hu/usage-limit-monitor/"
-    static let siteLabel = "dinorr.hu/usage-limit-monitor"
+    static let site = "https://30km.hu/usage-limit-monitor/"
+    static let siteLabel = "30km.hu/usage-limit-monitor"
     static let author = "Vidovics Gábor"
     /// Where the "Message to the developer" form is sent (only when the user presses Send).
-    static let feedbackURL = "https://dinorr.hu/usage-limit-monitor/feedback.php"
+    static let feedbackURL = "https://30km.hu/usage-limit-monitor/feedback.php"
     /// The numeric id in the store URL. Empty = the "Rate on the App Store" items stay hidden.
     static let appStoreID = "6820559262"
 

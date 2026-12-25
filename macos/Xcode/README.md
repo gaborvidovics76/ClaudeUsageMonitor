@@ -68,7 +68,7 @@ Mac App Store-os appban:
   (OAuth, Keychain, localhost-figyelő, a `network.server` entitlement) törölve. Ne kerüljön vissza;
 - adatforrás: a felhasználó által kiválasztott használati napló, a demóadatok, és (nem kötelezően) a
   munkamenet-naplók kiválasztott mappája;
-- a webcímek a semleges `https://dinorr.hu/usage-limit-monitor/` oldalra mutatnak.
+- a webcímek a semleges `https://30km.hu/usage-limit-monitor/` oldalra mutatnak.
 
 Két dolog őrzi ezt: a `tools/gen_xcstrings.py` megáll, ha egy szövegben tiltott név van (`BANNED`), és a
 GitHub „Xcode build” futás a kész bundle szövegeit is átnézi. Ha egy közös (Windows) szövegben ilyen név

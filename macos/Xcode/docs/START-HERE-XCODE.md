@@ -61,7 +61,7 @@ taskbar items, free-text file paths (sandbox: files are chosen in the Open panel
 
 Developer Program membership (paid) · App record in App Store Connect (name, bundle id
 `hu.dinorr.claudeusagemonitor`) · metadata (no other company's or product's name anywhere; support and privacy
-URLs: `https://dinorr.hu/usage-limit-monitor/`) · age rating questionnaire (4+) · App Privacy: Data Not Collected ·
+URLs: `https://30km.hu/usage-limit-monitor/`) · age rating questionnaire (4+) · App Privacy: Data Not Collected ·
 screenshots 16:10 (e.g. 2880×1800, no alpha) · App Review notes describing the **demo mode** · EU DSA
 trader declaration by the account holder · Product → Archive → Distribute → App Store Connect → Upload.
 Full checklist with the review-notes template: APP-STORE-BEADAS.md.

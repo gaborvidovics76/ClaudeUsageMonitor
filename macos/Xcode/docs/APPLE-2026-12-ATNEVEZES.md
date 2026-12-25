@@ -26,7 +26,7 @@ Connectben megcsinálni.
 | Demóadatok | „Model A / B / C”, „Demo User” |
 | Panel fejléce | „USAGE LIMITS” |
 | Téma | a `claude` kulcsú téma neve **Ember** (`ember`), új színnel; a régi beállítás magától átáll |
-| Webcímek | `https://dinorr.hu/usage-limit-monitor/` (támogatás, feltételek, adatvédelem, forrás); az űrlap a `…/feedback.php` címre megy |
+| Webcímek | `https://30km.hu/usage-limit-monitor/` (támogatás, feltételek, adatvédelem, forrás); az űrlap a `…/feedback.php` címre megy |
 | Copyright | `© 2026 Vidovics Gábor. MIT licence.` |
 | Frissítés régi verzióról | az első induláskor törli a korábbi verzió Keychain-elemét és a megszűnt forrás fájljait (`Core/Upgrade.swift`); a beállítások és a kiválasztott napló megmaradnak (a bundle ID nem változott) |
 | CI | a GitHub „Xcode build” futás a lefordított bundle minden szövegét és az Info.plistet is átnézi, és hibával megáll, ha harmadik fél neve van benne |
@@ -73,8 +73,9 @@ Gábor Mac nélkül írta, a GitHub csak azt ellenőrizte, hogy lefordul. Kérle
 - [ ] **Frissítés a 2.9.6-ról** (ha van telepítve): a beállítások megmaradnak, a kiválasztott napló tovább
       működik, a régi narancs téma helyett „Ember” látszik; ha korábban be voltál jelentkezve, az app a
       használati naplóra vált, és a Kulcskarika-elem törlődik
-- [ ] Súgó › Szerző: a hivatkozások a `dinorr.hu/usage-limit-monitor` oldalt nyitják
-- [ ] Üzenet a fejlesztőnek: az elküldés működik (**csak azután**, hogy Gábor szólt: az oldal él)
+- [ ] Súgó › Szerző: a hivatkozások a `30km.hu/usage-limit-monitor` oldalt nyitják
+- [ ] Üzenet a fejlesztőnek: az elküldés működik (az oldal és az űrlap továbbítója 2026-12-25 óta él a
+      `30km.hu/usage-limit-monitor` címen; óránként legfeljebb 3 üzenet megy át, tesztnél írd bele, hogy teszt)
 - [ ] nyelvváltás 2–3 nyelvre (pl. Deutsch, 日本語): a szövegek rendben vannak
 - [ ] **maradék nevek keresése** a kész appban:
 
@@ -101,12 +102,13 @@ a `claude` témakulcs és a szűrőszavak (`claude`, `anthropic`), szólj Gábor
 | **Subtitle** (30 karakter) | `Session & weekly limits, live` |
 | **Promotional Text** | `See your session and weekly usage limits at a glance, with alerts before you run out.` |
 | **Keywords** | `usage,limit,monitor,quota,session,weekly,menu bar,panel,tokens,rate limit,alerts` |
-| **Support URL** | `https://dinorr.hu/usage-limit-monitor/` |
-| **Marketing URL** | `https://dinorr.hu/usage-limit-monitor/` |
-| **Privacy Policy URL** | `https://dinorr.hu/usage-limit-monitor/#privacy` |
+| **Support URL** | `https://30km.hu/usage-limit-monitor/` |
+| **Marketing URL** | `https://30km.hu/usage-limit-monitor/` |
+| **Privacy Policy URL** | `https://30km.hu/usage-limit-monitor/#privacy` |
 | **Copyright** | `2026 Vidovics Gábor` |
 
-A három webcímet **csak azután** írd be és küldd be, hogy Gábor szólt: az oldal él (az ellenőr megnyitja).
+Az oldal 2026-12-25 óta él a `https://30km.hu/usage-limit-monitor/` címen (az ellenőr megnyitja), a három
+webcím beírható. Beküldés előtt nyisd meg mind a hármat böngészőben: ha bármelyik nem jön be, szólj Gábornak.
 
 Nézd át a többi nyelvű (lokalizált) bolti oldalt is, ha van: név, alcím, leírás, kulcsszavak ott se
 tartalmazzanak régi nevet.

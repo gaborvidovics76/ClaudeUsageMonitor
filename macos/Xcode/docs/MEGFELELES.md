@@ -28,7 +28,7 @@ az átfogalmazás vagy elrejtés nem elég; ha az elemek visszakerülnek, a fejl
   kifogásnál ez volt a leggyengébb pont. A korábbi verzió által mentett tokent az új verzió az első
   induláskor törli (`Core/Upgrade.swift`).
 - A webcímek (támogatás, feltételek, adatvédelem, forrás, űrlap) a semleges
-  `https://dinorr.hu/usage-limit-monitor/` oldalra mutatnak, ahol a tartalom is az új nevet használja.
+  `https://30km.hu/usage-limit-monitor/` oldalra mutatnak, ahol a tartalom is az új nevet használja.
 - **Két őr**, hogy ne kerülhessen vissza: a `tools/gen_xcstrings.py` megáll, ha bármelyik kiadott szövegben
   tiltott név van (`BANNED`), és a GitHub „Xcode build” futás a lefordított bundle szövegeit és az
   Info.plistet is átnézi.
@@ -130,7 +130,7 @@ kéri (ez a jobb gyakorlat, és nem bosszantja az ellenőrt).
   „Üzenet a fejlesztőnek” űrlap önkéntes, ritka, nem elsődleges funkció, kifejezett hozzájárulással –
   ez az Apple „optional disclosure” kivétele.
 - Adatvédelmi irányelv linkje **kötelező** az ASC-ben és az appban is:
-  `https://dinorr.hu/usage-limit-monitor/#privacy` (Súgó → Szerző fül, és az üzenetküldő ablak). ✅
+  `https://30km.hu/usage-limit-monitor/#privacy` (Súgó → Szerző fül, és az üzenetküldő ablak). ✅
 
 Források: <https://developer.apple.com/documentation/bundleresources/privacy-manifest-files> ·
 <https://developer.apple.com/app-store/app-privacy-details/>
@@ -188,8 +188,9 @@ Forrás: <https://developer.apple.com/help/app-store-connect/manage-compliance-i
 ## 15. ⚠️ Nyitott pontok
 
 1. **Az Apple válasza a 2.9.8-ra** (1. pont, „Maradék kockázat”).
-2. **A semleges oldal** (`https://dinorr.hu/usage-limit-monitor/`) éljen, mielőtt a 2.9.8 beküldésre kerül:
-   az ellenőr megnyitja a támogatási és az adatvédelmi linket, és kipróbálhatja az üzenetküldő űrlapot.
+2. **A semleges oldal** (`https://30km.hu/usage-limit-monitor/`) 2026-12-25 óta él, és élnie kell a 2.9.8
+   beküldésekor is: az ellenőr megnyitja a támogatási és az adatvédelmi linket, és kipróbálhatja az
+   üzenetküldő űrlapot.
 3. **App Store ID:** `6820559262` – beírva az `AppInfo.appStoreID`-be, így megjelenik az „Értékelés az
    App Store-ban” menüpont.
 
