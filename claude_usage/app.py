@@ -103,7 +103,7 @@ class MonitorApp:
             if self.settings["start_menu"]:
                 winutil.ensure_start_menu_shortcut()
             winutil.sync_installed_version(__version__)
-        self.local_reader = UsageReader(self.settings.resolved_data_path())
+        self.local_reader = UsageReader(self.settings["data_path"])
         self.api_reader = ApiReader(
             tokens=secretstore.load_tokens(),
             on_tokens_changed=self._on_tokens_changed,
@@ -185,7 +185,7 @@ class MonitorApp:
 
     def apply_settings(self) -> None:
         s = self.settings
-        self.local_reader.path = s.resolved_data_path()
+        self.local_reader.path = s["data_path"]         # "" = find Claude Desktop's log by itself
         if bool(s["click_through"]) and not self._click_through_was:
             # the panel stops taking the mouse from here on: say where the menu is before it is missed
             self.notify(APP_TITLE, tr("notify.click_through"))
@@ -476,7 +476,9 @@ class MonitorApp:
         if s["notify_stale"]:
             if m.stale and not self._stale_notified:
                 self._stale_notified = True
-                self.notify(tr("notify.stale_title"), tr("notify.stale_body", fmt_age(m.age_s)))
+                # the local log goes stale because Claude Desktop writes it rarely, the server source because it does not answer
+                body = "notify.stale_api" if self.reader is self.api_reader else "notify.stale_body"
+                self.notify(tr("notify.stale_title"), tr(body, fmt_age(m.age_s)))
             elif not m.stale:
                 self._stale_notified = False
 

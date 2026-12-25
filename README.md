@@ -122,9 +122,13 @@ Reads **Claude Desktop**'s own usage history file:
 ```
 
 - No login, no password, no API key. Nothing is sent anywhere.
-- Measures **this machine only**, and only while Claude Desktop is running.
-- Refreshes roughly every 5 minutes (that's how often Desktop writes), so reset times are
-  approximations.
+- Measures **this machine only**.
+- Refreshes only as often as Claude Desktop writes the log – which is rarely: when it starts, and
+  for a while after its tray menu was opened (right-click the Claude icon). Reset times are
+  approximations. For live numbers use the claude.ai source.
+- A Claude Desktop installed as a Windows package keeps the log in its own folder
+  (`%LOCALAPPDATA%\Packages\Claude_…\LocalCache\Roaming\Claude\`); the program looks in both places
+  and reads the one written last.
 
 ### 2. claude.ai — OAuth sign-in, all devices
 
@@ -242,10 +246,14 @@ Startup log (in case it ever fails to launch): `%APPDATA%\ClaudeUsageMonitor\sta
 
 **No data appears**
 
-1. Is Claude Desktop running? Start it and wait one measurement cycle (up to 5 minutes).
-2. Does `%APPDATA%\Claude\plan-usage-history.json` exist? If it lives elsewhere, point to it
-   in Settings → Data source.
+1. Has Claude Desktop written its log yet? Start it and right-click its tray icon once: that makes
+   it fetch your usage and write the log. Being signed in to Claude Desktop is not enough by itself.
+2. Does `plan-usage-history.json` exist – in `%APPDATA%\Claude\`, or (Claude Desktop installed as
+   a Windows package) in `%LOCALAPPDATA%\Packages\Claude_…\LocalCache\Roaming\Claude\`? If it lives
+   elsewhere, point to it in Settings → Data source.
 3. Multiple accounts? Pick the right profile in the same place.
+4. Old numbers? The local log is only as fresh as Claude Desktop's last write. Sign in with your
+   claude.ai account (right-click the panel → Sign in) for numbers that refresh by themselves.
 
 ## Languages
 
